@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  cutoffConflictMessage,
-  formatMinute,
-} from "src/stores/stores/cutoff-conflict-message";
+import { cutoffConflictMessage } from "src/stores/stores/cutoff-conflict-message";
+import { formatMinute } from "src/utils/helper/format-minute";
 
 describe("formatMinute", () => {
   it("하루 안의 분은 HH:mm, 하루를 넘기면 '다음 날'을 붙인다", () => {
