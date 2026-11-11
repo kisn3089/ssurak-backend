@@ -46,6 +46,42 @@ describe("ZodValidation guard", () => {
     );
   });
 
+  it("스키마에 적은 한국어 사유가 응답 message로 올라온다", () => {
+    const named = z
+      .object({ name: z.string().min(1, "매장 이름은 필수입니다.") })
+      .strict();
+
+    const response = expectHttpException(
+      () => runGuard({ body: named }, { body: { name: "" } }),
+      { code: "ZOD_PAYLOAD_FAILED", status: HttpStatus.BAD_REQUEST }
+    );
+    expect(response.message).toBe("매장 이름은 필수입니다.");
+  });
+
+  it("메시지를 적지 않은 규칙은 Zod 영어 기본 문구 대신 한국어와 항목 경로를 쓴다", () => {
+    const missing = expectHttpException(
+      () => runGuard({ body: bodySchema }, { body: {} }),
+      { code: "ZOD_PAYLOAD_FAILED", status: HttpStatus.BAD_REQUEST }
+    );
+    expect(missing.message).toBe("필수 항목이 비어 있습니다. (항목: name)");
+
+    const wrongType = expectHttpException(
+      () => runGuard({ body: bodySchema }, { body: { name: 1 } }),
+      { code: "ZOD_PAYLOAD_FAILED", status: HttpStatus.BAD_REQUEST }
+    );
+    expect(wrongType.message).toBe(
+      "문자열 형식으로 입력해 주세요. (항목: name)"
+    );
+
+    const unknownKey = expectHttpException(
+      () => runGuard({ body: bodySchema }, { body: { name: "a", extra: 1 } }),
+      { code: "ZOD_PAYLOAD_FAILED", status: HttpStatus.BAD_REQUEST }
+    );
+    expect(unknownKey.message).toBe(
+      "허용되지 않은 항목이 포함되어 있습니다: extra"
+    );
+  });
+
   it("잘못된 params는 400 ZOD_PARAMS_FAILED", () => {
     const paramsSchema = z.object({ storeId: z.string().min(5) }).strict();
 

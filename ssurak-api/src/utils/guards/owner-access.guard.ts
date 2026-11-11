@@ -4,6 +4,8 @@ import { AccessGuard, AccessResult } from "./access.guard";
 
 @Injectable()
 export class OwnerAccessGuard extends AccessGuard {
+  protected readonly resource = "Owner";
+
   protected proofCanAccess(
     user: PrivateRequestUser,
     params: Record<string, string>

@@ -7,6 +7,7 @@ import {
   isSupportedTimezone,
 } from "src/common/business-hours";
 import { exceptionContentsIs } from "src/common/constants/exceptionContents";
+import { cutoffConflictMessage } from "./cutoff-conflict-message";
 import {
   CreateStorePayloadDto,
   UpdateStorePayloadDto,
@@ -139,10 +140,14 @@ export class StoresService {
       this.throwCutoffConflict(cutoff, conflictingClosure);
   }
 
-  private throwCutoffConflict(cutoff: number, conflicting: object): never {
+  private throwCutoffConflict(
+    cutoff: number,
+    conflicting: Parameters<typeof cutoffConflictMessage>[1]
+  ): never {
     throw new HttpException(
       {
-        ...exceptionContentsIs("BUSINESS_HOURS_OUT_OF_RANGE"),
+        code: exceptionContentsIs("BUSINESS_HOURS_OUT_OF_RANGE").code,
+        message: cutoffConflictMessage(cutoff, conflicting),
         details: { cutoff, conflicting },
       },
       HttpStatus.BAD_REQUEST

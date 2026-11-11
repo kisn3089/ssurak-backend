@@ -63,10 +63,12 @@ export function whereMenuInStoreScope(
   };
 }
 
+/** 위반 사유가 곧 사용자가 고쳐야 할 내용이라 message로 내보낸다. `details.reason`은 하위 호환용이다. */
 export function constraintViolation(reason: string): HttpException {
   return new HttpException(
     {
-      ...exceptionContentsIs("MENU_OPTION_CONSTRAINT_VIOLATION"),
+      code: exceptionContentsIs("MENU_OPTION_CONSTRAINT_VIOLATION").code,
+      message: reason,
       details: { reason },
     },
     HttpStatus.BAD_REQUEST

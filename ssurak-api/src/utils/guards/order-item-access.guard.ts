@@ -4,6 +4,8 @@ import { AccessGuard, AccessResult } from "./access.guard";
 
 @Injectable()
 export class OrderItemAccessGuard extends AccessGuard {
+  protected readonly resource = "OrderItem";
+
   protected async proofCanAccess(
     user: PrivateRequestUser,
     params: Record<string, string>

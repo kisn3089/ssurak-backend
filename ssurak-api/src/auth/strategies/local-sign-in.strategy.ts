@@ -3,6 +3,7 @@ import { Injectable, UnauthorizedException } from "@nestjs/common";
 import { PassportStrategy } from "@nestjs/passport";
 import { Strategy } from "passport-local";
 import { User } from "@ssurak/db";
+import { exceptionContentsIs } from "src/common/constants/exceptionContents";
 import { AuthService } from "../services/auth.service";
 
 type UserType = "owner" | "admin";
@@ -40,7 +41,7 @@ export class LocalStrategy extends PassportStrategy(Strategy) {
       return { info: user };
     }
 
-    throw new UnauthorizedException();
+    throw new UnauthorizedException(exceptionContentsIs("SIGNIN_FAILED"));
   }
 
   extractUserTypeByUrl(url: string): UserType | null {

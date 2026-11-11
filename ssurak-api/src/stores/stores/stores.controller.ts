@@ -102,6 +102,6 @@ export class StoresController {
   @UseGuards(StoreAccessGuard)
   @DocsStoreDelete()
   delete(): void {
-    throw new NotImplementedException("This feature is not yet implemented");
+    throw new NotImplementedException("아직 지원하지 않는 기능입니다.");
   }
 }

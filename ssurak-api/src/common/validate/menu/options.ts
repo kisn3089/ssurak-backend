@@ -1,5 +1,6 @@
 import { HttpException, HttpStatus } from "@nestjs/common";
 import { exceptionContentsIs } from "src/common/constants/exceptionContents";
+import { quoted } from "src/utils/helper/korean-particle";
 import { OptionChoiceState } from "@ssurak/db";
 import type {
   MenuOptionSelection,
@@ -31,15 +32,24 @@ export function explicitOptionIdsOf(
   return new Set((patch ?? []).map((selection) => selection.optionId));
 }
 
+/**
+ * 고객 주문 화면에 그대로 뜨는 메시지라 어떤 옵션·선택지가 문제인지 이름으로 적는다.
+ * message를 생략하면 코드의 기본 문구를 쓴다.
+ */
 function optionsException(
   code: Parameters<typeof exceptionContentsIs>[0],
-  details: Record<string, unknown>
+  details: Record<string, unknown>,
+  message?: string
 ): HttpException {
+  const content = exceptionContentsIs(code);
   return new HttpException(
-    { ...exceptionContentsIs(code), details },
+    { code: content.code, message: message ?? content.message, details },
     HttpStatus.BAD_REQUEST
   );
 }
+
+const STALE_MENU_MESSAGE =
+  "메뉴 구성이 바뀌어 고를 수 없는 선택지가 포함되어 있습니다. 메뉴를 다시 열어 선택해 주세요.";
 
 /** 트리거 충족 여부. 규칙 간에는 AND, 한 규칙의 choiceIds 안에서는 OR다. */
 function isTriggerSatisfied(
@@ -58,34 +68,43 @@ function isTriggerSatisfied(
 function assertChoiceSelectable(
   choice: MenuOptionChoiceFields,
   quantity: number,
-  optionId: string
+  group: MenuOptionGroupFields
 ): void {
-  // HIDDEN은 존재 자체를 흘리지 않는다 — 없는 선택지와 같은 코드로 응답한다.
+  const optionId = group.publicId;
+
+  // HIDDEN은 존재 자체를 흘리지 않는다 — 없는 선택지와 같은 코드·문구로 응답한다.
   if (choice.state === OptionChoiceState.HIDDEN) {
-    throw optionsException("MENU_OPTIONS_INVALID", {
-      optionId,
-      invalidChoiceId: choice.publicId,
-    });
+    throw optionsException(
+      "MENU_OPTIONS_INVALID",
+      { optionId, invalidChoiceId: choice.publicId },
+      STALE_MENU_MESSAGE
+    );
   }
 
   if (choice.state === OptionChoiceState.SOLD_OUT) {
-    throw optionsException("MENU_OPTION_CHOICE_SOLD_OUT", {
-      optionId,
-      choiceId: choice.publicId,
-      name: choice.name,
-    });
+    throw optionsException(
+      "MENU_OPTION_CHOICE_SOLD_OUT",
+      { optionId, choiceId: choice.publicId, name: choice.name },
+      `${quoted(group.name)} 옵션의 ${quoted(choice.name, "은")} 품절되었습니다. 다른 선택지를 골라 주세요.`
+    );
   }
 
   // quantityEnabled가 꺼진 선택지는 maxQuantity가 1로 강제돼 있지만, 의미가 다른 두
   // 조건이라 각각 확인한다(수량 기능 자체를 안 쓰는 것 vs 상한을 넘긴 것).
   const overLimit = quantity < 1 || quantity > choice.maxQuantity;
   if (overLimit || (!choice.quantityEnabled && quantity !== 1)) {
-    throw optionsException("MENU_OPTION_QUANTITY_INVALID", {
-      choiceId: choice.publicId,
-      quantity,
-      maxQuantity: choice.maxQuantity,
-      quantityEnabled: choice.quantityEnabled,
-    });
+    throw optionsException(
+      "MENU_OPTION_QUANTITY_INVALID",
+      {
+        choiceId: choice.publicId,
+        quantity,
+        maxQuantity: choice.maxQuantity,
+        quantityEnabled: choice.quantityEnabled,
+      },
+      choice.quantityEnabled
+        ? `${quoted(choice.name, "은")} 1개부터 ${choice.maxQuantity}개까지 고를 수 있습니다.`
+        : `${quoted(choice.name, "은")} 수량을 바꿀 수 없는 선택지입니다.`
+    );
   }
 }
 
@@ -95,12 +114,22 @@ function validateGroupSelection(
   picked: SelectedChoice[]
 ): { snapshot: OptionSnapshotGroup; price: number } {
   if (picked.length < group.minSelect || picked.length > group.maxSelect) {
-    throw optionsException("MENU_OPTION_SELECT_COUNT_INVALID", {
-      optionId: group.publicId,
-      minSelect: group.minSelect,
-      maxSelect: group.maxSelect,
-      selected: picked.length,
-    });
+    const rule =
+      group.minSelect === group.maxSelect
+        ? `${group.maxSelect}개를 골라야 합니다.`
+        : group.minSelect === 0
+          ? `최대 ${group.maxSelect}개까지 고를 수 있습니다.`
+          : `${group.minSelect}~${group.maxSelect}개를 골라야 합니다.`;
+    throw optionsException(
+      "MENU_OPTION_SELECT_COUNT_INVALID",
+      {
+        optionId: group.publicId,
+        minSelect: group.minSelect,
+        maxSelect: group.maxSelect,
+        selected: picked.length,
+      },
+      `${quoted(group.name, "은")} ${rule} (지금 ${picked.length}개 선택)`
+    );
   }
 
   const quantityByChoiceId = new Map(
@@ -113,7 +142,7 @@ function validateGroupSelection(
     const quantity = quantityByChoiceId.get(choice.publicId);
     if (quantity === undefined) return;
 
-    assertChoiceSelectable(choice, quantity, group.publicId);
+    assertChoiceSelectable(choice, quantity, group);
     quantityByChoiceId.delete(choice.publicId);
 
     price += choice.priceDelta * quantity;
@@ -128,10 +157,11 @@ function validateGroupSelection(
   // 메뉴에 없는 선택지를 보낸 경우 위 순회에서 걸리지 않으므로 남은 것으로 판정한다.
   const [unknownChoiceId] = quantityByChoiceId.keys();
   if (unknownChoiceId !== undefined) {
-    throw optionsException("MENU_OPTIONS_INVALID", {
-      optionId: group.publicId,
-      invalidChoiceId: unknownChoiceId,
-    });
+    throw optionsException(
+      "MENU_OPTIONS_INVALID",
+      { optionId: group.publicId, invalidChoiceId: unknownChoiceId },
+      STALE_MENU_MESSAGE
+    );
   }
 
   return {
@@ -199,23 +229,29 @@ export function getValidatedMenuOptionsSnapshot(
 
     if (!group.enabled) {
       if (droppable) return { price: 0 };
-      throw optionsException("MENU_OPTION_GROUP_DISABLED", {
-        optionId: group.publicId,
-      });
+      throw optionsException(
+        "MENU_OPTION_GROUP_DISABLED",
+        { optionId: group.publicId },
+        `${quoted(group.name, "은")} 지금 선택할 수 없는 옵션입니다. 선택을 해제해 주세요.`
+      );
     }
 
     if (!isTriggerSatisfied(group.trigger, acceptedChoiceIdsOf)) {
       if (droppable) return { price: 0 };
-      throw optionsException("MENU_OPTION_TRIGGER_UNSATISFIED", {
-        optionId: group.publicId,
-      });
+      throw optionsException(
+        "MENU_OPTION_TRIGGER_UNSATISFIED",
+        { optionId: group.publicId },
+        `${quoted(group.name, "은")} 앞선 옵션에서 해당 선택지를 골라야 선택할 수 있습니다.`
+      );
     }
 
     if (picked.length === 0) {
       if (!group.required) return { price: 0 };
-      throw optionsException("MENU_OPTIONS_REQUIRED", {
-        missingOptionIds: [group.publicId],
-      });
+      throw optionsException(
+        "MENU_OPTIONS_REQUIRED",
+        { missingOptionIds: [group.publicId] },
+        `${quoted(group.name, "을")} 선택해 주세요.`
+      );
     }
 
     return validateGroupSelection(group, picked);

@@ -12,6 +12,7 @@ import {
   exceptionContentsIs,
 } from "src/common/constants/exceptionContents";
 import { ZodError, ZodSchema } from "zod";
+import { koreanZodErrorMap } from "./zod-korean-error-map";
 
 interface Schemas {
   body?: ZodSchema;
@@ -76,7 +77,7 @@ export function ZodValidation(schemas: Schemas): Type<CanActivate> {
       exceptionError: ExceptionContentKeys
     ) {
       try {
-        return schema.parse(data);
+        return schema.parse(data, { errorMap: koreanZodErrorMap });
       } catch (error: unknown) {
         if (error instanceof ZodError) {
           if (schemas.exception) {
@@ -85,9 +86,13 @@ export function ZodValidation(schemas: Schemas): Type<CanActivate> {
               schemas.exception.status
             );
           }
+          // 스키마에 적은 한국어 사유를 message로 올린다 — "요청 본문이 올바르지 않습니다"만으로는
+          // 무엇을 고쳐야 할지 알 수 없다. 사유가 여러 개면 첫 번째를 보여주고 전체는 details에 둔다.
+          const { code, message } = exceptionContentsIs(exceptionError);
           throw new HttpException(
             {
-              ...exceptionContentsIs(exceptionError),
+              code,
+              message: error.errors[0]?.message ?? message,
               details: error.errors,
             },
             HttpStatus.BAD_REQUEST
