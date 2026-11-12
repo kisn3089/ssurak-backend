@@ -25,7 +25,6 @@ const meta = {
     ok: { status: 204, description: "테이블 삭제 성공" },
   },
   badRequest: { status: 400, description: "잘못된 요청" },
-  unauthorized: { status: 401, description: "인증되지 않은 요청" },
   notFound: { status: 404, description: "테이블을 찾을 수 없음" },
 };
 
@@ -34,8 +33,7 @@ export const DocsTableCreate = () =>
     ApiOperation({ summary: meta.create.summary }),
     ApiParam(paramsDocs.storeId),
     ApiResponse({ ...meta.create.ok, type: PublicTableDto }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized)
+    ApiResponse(meta.badRequest)
   );
 
 export const DocsTableGetList = () =>
@@ -44,8 +42,7 @@ export const DocsTableGetList = () =>
     ApiParam(paramsDocs.storeId),
     ApiQuery(paramsDocs.query.filter.table),
     ApiQuery(paramsDocs.query.include.orderItems),
-    ApiResponse({ ...meta.getList.ok, type: [PublicTableDto] }),
-    ApiResponse(meta.unauthorized)
+    ApiResponse({ ...meta.getList.ok, type: [PublicTableDto] })
   );
 
 export const DocsTableGetUnique = () =>
@@ -56,7 +53,6 @@ export const DocsTableGetUnique = () =>
     ApiQuery(paramsDocs.query.filter.table),
     ApiQuery(paramsDocs.query.include.orderItems),
     ApiResponse({ ...meta.getUnique.ok, type: PublicTableDto }),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );
 
@@ -67,7 +63,6 @@ export const DocsTableUpdate = () =>
     ApiParam(paramsDocs.tableId),
     ApiResponse({ ...meta.update.ok, type: PublicTableDto }),
     ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );
 
@@ -77,6 +72,5 @@ export const DocsTableDelete = () =>
     ApiParam(paramsDocs.storeId),
     ApiParam(paramsDocs.tableId),
     ApiResponse(meta.delete.ok),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );

@@ -19,6 +19,15 @@ export function createOpenApiDocument(app: INestApplication) {
       },
       COOKIE_TABLE.REFRESH
     )
+    .addCookieAuth(
+      COOKIE_TABLE.SESSION_TOKEN,
+      {
+        type: "apiKey",
+        in: "cookie",
+        name: COOKIE_TABLE.SESSION_TOKEN,
+      },
+      COOKIE_TABLE.SESSION_TOKEN
+    )
     .build();
 
   return cleanupOpenApiDoc(SwaggerModule.createDocument(app, config));

@@ -25,7 +25,6 @@ const meta = {
     ok: { status: 204, description: "매장 소유자 삭제 성공" },
   },
   badRequest: { status: 400, description: "잘못된 요청" },
-  unauthorized: { status: 401, description: "인증되지 않은 요청" },
   adminOnly: { status: 403, description: "admin 토큰이 아님" },
   duplicatedEmail: { status: 409, description: "이미 사용 중인 이메일" },
   notFound: { status: 404, description: "매장 소유자를 찾을 수 없음" },
@@ -39,7 +38,6 @@ export const DocsOwnerCreate = () =>
     }),
     ApiResponse({ ...meta.create.ok, type: PublicOwnerDto }),
     ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.adminOnly),
     ApiResponse(meta.duplicatedEmail)
   );
@@ -47,8 +45,7 @@ export const DocsOwnerCreate = () =>
 export const DocsOwnerGetList = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getList.summary }),
-    ApiResponse({ ...meta.getList.ok, type: [PublicOwnerDto] }),
-    ApiResponse(meta.unauthorized)
+    ApiResponse({ ...meta.getList.ok, type: [PublicOwnerDto] })
   );
 
 export const DocsOwnerGetUnique = () =>
@@ -56,7 +53,6 @@ export const DocsOwnerGetUnique = () =>
     ApiOperation({ summary: meta.getUnique.summary }),
     ApiParam(paramsDocs.ownerId),
     ApiResponse({ ...meta.getUnique.ok, type: PublicOwnerDto }),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );
 
@@ -66,7 +62,6 @@ export const DocsOwnerUpdate = () =>
     ApiParam(paramsDocs.ownerId),
     ApiResponse({ ...meta.update.ok, type: PublicOwnerDto }),
     ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );
 
@@ -75,6 +70,5 @@ export const DocsOwnerDelete = () =>
     ApiOperation({ summary: meta.delete.summary }),
     ApiParam(paramsDocs.ownerId),
     ApiResponse(meta.delete.ok),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );

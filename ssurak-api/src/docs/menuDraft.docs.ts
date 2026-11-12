@@ -76,7 +76,6 @@ const meta = {
     status: 400,
     description: "잘못된 요청 / 지원하지 않는 이미지",
   },
-  unauthorized: { status: 401, description: "인증되지 않은 요청" },
   notFound: {
     status: 404,
     description: "매장·카테고리를 찾을 수 없거나, 초안이 만료됨",
@@ -126,7 +125,6 @@ export const DocsMenuDraftCreate = () =>
     }),
     ApiResponse({ ...meta.create.ok, type: MenuDraftResponseDto }),
     ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.payloadTooLarge),
     ApiResponse(meta.unprocessable),
     ApiResponse(meta.tooManyRequests),
@@ -141,7 +139,6 @@ export const DocsMenuDraftGetList = () =>
     }),
     ApiParam(paramsDocs.storeId),
     ApiResponse({ ...meta.list.ok, type: MenuDraftListResponseDto }),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.unavailable)
   );
 
@@ -155,7 +152,6 @@ export const DocsMenuDraftGetUnique = () =>
     ApiParam(paramsDocs.draftId),
     ApiResponse({ ...meta.unique.ok, type: MenuDraftResponseDto }),
     ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound),
     ApiResponse(meta.unavailable)
   );
@@ -170,7 +166,6 @@ export const DocsMenuDraftUpdate = () =>
     ApiParam(paramsDocs.draftId),
     ApiResponse({ ...meta.update.ok, type: MenuDraftResponseDto }),
     ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound),
     ApiResponse(meta.unavailable)
   );
@@ -184,6 +179,5 @@ export const DocsMenuBulkCreate = () =>
     ApiParam(paramsDocs.storeId),
     ApiResponse({ ...meta.bulk.ok, type: [PublicMenuDto] }),
     ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );

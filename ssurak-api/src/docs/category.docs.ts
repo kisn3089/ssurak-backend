@@ -29,7 +29,6 @@ const meta = {
     ok: { status: 204, description: "카테고리 삭제 성공" },
   },
   badRequest: { status: 400, description: "잘못된 요청" },
-  unauthorized: { status: 401, description: "인증되지 않은 요청" },
   notFound: { status: 404, description: "카테고리를 찾을 수 없음" },
   duplicatedName: { status: 409, description: "매장 내 중복된 카테고리 이름" },
   orderMismatch: {
@@ -50,7 +49,6 @@ export const DocsCategoryCreate = () =>
     ApiParam(paramsDocs.storeId),
     ApiResponse({ ...meta.create.ok, type: PublicCategoryDto }),
     ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.duplicatedName)
   );
 
@@ -58,8 +56,7 @@ export const DocsCategoryGetList = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getList.summary }),
     ApiParam(paramsDocs.storeId),
-    ApiResponse({ ...meta.getList.ok, type: [PublicCategoryDto] }),
-    ApiResponse(meta.unauthorized)
+    ApiResponse({ ...meta.getList.ok, type: [PublicCategoryDto] })
   );
 
 export const DocsCategoryGetUnique = () =>
@@ -68,7 +65,6 @@ export const DocsCategoryGetUnique = () =>
     ApiParam(paramsDocs.storeId),
     ApiParam(paramsDocs.categoryId),
     ApiResponse({ ...meta.getUnique.ok, type: PublicCategoryDto }),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );
 
@@ -79,7 +75,6 @@ export const DocsCategoryUpdate = () =>
     ApiParam(paramsDocs.categoryId),
     ApiResponse({ ...meta.update.ok, type: PublicCategoryDto }),
     ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound),
     ApiResponse(meta.duplicatedName)
   );
@@ -95,7 +90,6 @@ export const DocsCategoryReorder = () =>
     ApiParam(paramsDocs.storeId),
     ApiResponse({ ...meta.reorder.ok, type: [PublicCategoryDto] }),
     ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.orderMismatch)
   );
 
@@ -105,7 +99,6 @@ export const DocsCategoryDelete = () =>
     ApiParam(paramsDocs.storeId),
     ApiParam(paramsDocs.categoryId),
     ApiResponse(meta.delete.ok),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound),
     ApiResponse(meta.hasMenus)
   );

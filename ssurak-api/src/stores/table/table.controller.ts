@@ -10,7 +10,7 @@ import {
   Query,
   HttpCode,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { ApiTags } from "@nestjs/swagger";
 import { TableService } from "./table.service";
 import {
   DocsTableCreate,
@@ -34,12 +34,11 @@ import {
   UpdateTablePayloadDto,
 } from "src/dto/request/table.dto";
 import { StoreAccessGuard } from "src/utils/guards/store-access.guard";
-import { JwtAuthGuard } from "src/auth/guards/jwt-auth.guard";
+import { JwtAuth } from "src/decorators/auth.decorator";
 
 @ApiTags("Table")
-@ApiBearerAuth()
 @Controller(":storeId/tables")
-@UseGuards(JwtAuthGuard, StoreAccessGuard)
+@JwtAuth(StoreAccessGuard)
 export class TableController {
   constructor(private readonly tableService: TableService) {}
 

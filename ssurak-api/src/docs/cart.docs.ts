@@ -1,10 +1,5 @@
 import { applyDecorators } from "@nestjs/common";
-import {
-  ApiBearerAuth,
-  ApiOperation,
-  ApiParam,
-  ApiResponse,
-} from "@nestjs/swagger";
+import { ApiOperation, ApiParam, ApiResponse } from "@nestjs/swagger";
 import {
   CartDataDto,
   CartWithNoticeDto,
@@ -38,7 +33,6 @@ const meta = {
     ok: { status: 200, description: "장바구니 반환" },
   },
   badRequest: { status: 400, description: "잘못된 요청" },
-  unauthorized: { status: 401, description: "세션 인증 실패" },
   notFound: { status: 404, description: "장바구니 또는 항목을 찾을 수 없음" },
   serviceUnavailable: {
     status: 503,
@@ -55,7 +49,6 @@ export const DocsCustomerCartGet = () =>
     ApiOperation({ summary: meta.getCartByStore.summary }),
     ApiParam(paramsDocs.sessionToken),
     ApiResponse({ ...meta.getCartByStore.ok, type: CartDataDto }),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );
 
@@ -65,7 +58,6 @@ export const DocsCustomerCartAddItem = () =>
     ApiParam(paramsDocs.sessionToken),
     ApiResponse({ ...meta.addItem.ok, type: CartWithNoticeDto }),
     ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.serviceUnavailable)
   );
 
@@ -76,7 +68,6 @@ export const DocsCustomerCartUpdateItem = () =>
     ApiParam({ name: "cartItemId", description: "장바구니 항목 고유 ID" }),
     ApiResponse({ ...meta.updateItem.ok, type: CartWithOptionalNoticeDto }),
     ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound),
     ApiResponse(meta.serviceUnavailable)
   );
@@ -87,7 +78,6 @@ export const DocsCustomerCartRemoveItem = () =>
     ApiParam(paramsDocs.sessionToken),
     ApiParam({ name: "cartItemId", description: "장바구니 항목 고유 ID" }),
     ApiResponse({ ...meta.removeItem.ok, type: CartWithNoticeDto }),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound),
     ApiResponse(meta.serviceUnavailable)
   );
@@ -96,8 +86,7 @@ export const DocsCustomerCartClear = () =>
   applyDecorators(
     ApiOperation({ summary: meta.clearCart.summary }),
     ApiParam(paramsDocs.sessionToken),
-    ApiResponse(meta.clearCart.ok),
-    ApiResponse(meta.unauthorized)
+    ApiResponse(meta.clearCart.ok)
   );
 
 // ============================================================
@@ -107,10 +96,8 @@ export const DocsCustomerCartClear = () =>
 export const DocsOwnerCartGet = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getCartByOwner.summary }),
-    ApiBearerAuth(),
     ApiParam(paramsDocs.storeId),
     ApiParam(paramsDocs.sessionToken),
     ApiResponse({ ...meta.getCartByOwner.ok, type: CartDataDto }),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );

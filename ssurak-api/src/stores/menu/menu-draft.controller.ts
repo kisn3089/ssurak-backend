@@ -10,7 +10,7 @@ import {
   UploadedFiles,
   UseGuards,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { ApiTags } from "@nestjs/swagger";
 import type { Owner } from "@ssurak/db";
 import {
   menuDraftListResponseSchema,
@@ -19,7 +19,6 @@ import {
   storeIdParamsSchema,
   updateMenuDraftPayloadSchema,
 } from "@ssurak/schema";
-import { JwtAuthGuard } from "src/auth/guards/jwt-auth.guard";
 import { Client } from "src/decorators/client.decorator";
 import {
   DocsMenuDraftCreate,
@@ -40,11 +39,11 @@ import {
 import { StoreAccessGuard } from "src/utils/guards/store-access.guard";
 import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import { MenuDraftService } from "./menu-draft.service";
+import { JwtAuth } from "src/decorators/auth.decorator";
 
 @ApiTags("Menu")
-@ApiBearerAuth()
 @Controller(":storeId/menus/drafts")
-@UseGuards(JwtAuthGuard, StoreAccessGuard)
+@JwtAuth(StoreAccessGuard)
 export class MenuDraftController {
   constructor(private readonly menuDraftService: MenuDraftService) {}
 

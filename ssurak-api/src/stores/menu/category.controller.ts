@@ -10,7 +10,7 @@ import {
   Put,
   UseGuards,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { ApiTags } from "@nestjs/swagger";
 import { CategoryService } from "./category.service";
 import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import {
@@ -22,7 +22,6 @@ import {
 } from "@ssurak/schema";
 import { Client } from "src/decorators/client.decorator";
 import type { Owner } from "@ssurak/db";
-import { JwtAuthGuard } from "src/auth/guards/jwt-auth.guard";
 import { StoreAccessGuard } from "src/utils/guards/store-access.guard";
 import { PublicCategoryDto } from "src/dto/response/category.dto";
 import {
@@ -38,11 +37,11 @@ import {
   DocsCategoryReorder,
   DocsCategoryUpdate,
 } from "src/docs/category.docs";
+import { JwtAuth } from "src/decorators/auth.decorator";
 
 @ApiTags("Category")
-@ApiBearerAuth()
 @Controller(":storeId/categories")
-@UseGuards(JwtAuthGuard, StoreAccessGuard)
+@JwtAuth(StoreAccessGuard)
 export class CategoryController {
   constructor(private readonly categoryService: CategoryService) {}
 

@@ -9,7 +9,7 @@ import {
   UseGuards,
   HttpCode,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { ApiTags } from "@nestjs/swagger";
 import { AdminService } from "./admin.service";
 import {
   DocsAdminCreate,
@@ -19,7 +19,6 @@ import {
   DocsAdminUpdate,
 } from "src/docs/admin.docs";
 import { PublicAdminDto } from "src/dto/response/admin.dto";
-import { JwtAuthGuard } from "src/auth/guards/jwt-auth.guard";
 import { Client } from "src/decorators/client.decorator";
 import type { Admin } from "@ssurak/db";
 import {
@@ -33,11 +32,11 @@ import {
   updateAdminPayloadSchema,
 } from "@ssurak/schema";
 import { AdminAccessGuard } from "src/utils/guards/admin-access.guard";
+import { JwtAuth } from "src/decorators/auth.decorator";
 
 @ApiTags("Admin")
-@ApiBearerAuth()
 @Controller("admins")
-@UseGuards(JwtAuthGuard, AdminAccessGuard)
+@JwtAuth(AdminAccessGuard)
 export class AdminController {
   constructor(private readonly adminService: AdminService) {}
 

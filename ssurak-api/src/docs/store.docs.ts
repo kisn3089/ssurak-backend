@@ -25,7 +25,6 @@ const meta = {
   },
   notImplemented: { status: 501, description: "구현 예정" },
   badRequest: { status: 400, description: "잘못된 요청" },
-  unauthorized: { status: 401, description: "인증되지 않은 요청" },
   notFound: { status: 404, description: "매장을 찾을 수 없음" },
 };
 
@@ -33,8 +32,7 @@ export const DocsStoreCreate = () =>
   applyDecorators(
     ApiOperation({ summary: meta.create.summary }),
     ApiResponse({ ...meta.create.ok, type: PublicStoreDto }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized)
+    ApiResponse(meta.badRequest)
   );
 
 export const DocsStoreUpdate = () =>
@@ -43,15 +41,13 @@ export const DocsStoreUpdate = () =>
     ApiParam(paramsDocs.storeId),
     ApiResponse({ ...meta.update.ok, type: PublicStoreDto }),
     ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );
 
 export const DocsStoreGetList = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getList.summary }),
-    ApiResponse({ ...meta.getList.ok, type: [PublicStoreDto] }),
-    ApiResponse(meta.unauthorized)
+    ApiResponse({ ...meta.getList.ok, type: [PublicStoreDto] })
   );
 
 export const DocsStoreGetUnique = () =>
@@ -59,7 +55,6 @@ export const DocsStoreGetUnique = () =>
     ApiOperation({ summary: meta.getUnique.summary }),
     ApiParam(paramsDocs.storeId),
     ApiResponse({ ...meta.getUnique.ok, type: PublicStoreDto }),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );
 

@@ -9,7 +9,7 @@ import {
   UseGuards,
   HttpCode,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { ApiTags } from "@nestjs/swagger";
 import { OwnerService } from "./owner.service";
 import {
   DocsOwnerCreate,
@@ -27,18 +27,17 @@ import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import type { Owner } from "@ssurak/db";
 import { PublicOwnerDto } from "src/dto/response/owner.dto";
 import { Client } from "src/decorators/client.decorator";
-import { JwtAuthGuard } from "src/auth/guards/jwt-auth.guard";
 import {
   CreateOwnerPayloadDto,
   UpdateOwnerPayloadDto,
 } from "src/dto/request/owner.dto";
 import { OwnerAccessGuard } from "src/utils/guards/owner-access.guard";
 import { AdminRoleGuard } from "src/utils/guards/admin-role.guard";
+import { JwtAuth } from "src/decorators/auth.decorator";
 
 @ApiTags("Owner")
-@ApiBearerAuth()
 @Controller("owners")
-@UseGuards(JwtAuthGuard)
+@JwtAuth()
 export class OwnerController {
   constructor(private readonly ownerService: OwnerService) {}
 

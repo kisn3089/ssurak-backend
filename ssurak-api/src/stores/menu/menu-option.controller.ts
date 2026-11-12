@@ -10,7 +10,7 @@ import {
   Put,
   UseGuards,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { ApiTags } from "@nestjs/swagger";
 import type { Owner } from "@ssurak/db";
 import {
   createMenuOptionPayloadSchema,
@@ -23,7 +23,6 @@ import {
   updateMenuOptionPayloadSchema,
   updateOptionChoicePayloadSchema,
 } from "@ssurak/schema";
-import { JwtAuthGuard } from "src/auth/guards/jwt-auth.guard";
 import { Client } from "src/decorators/client.decorator";
 import {
   DocsMenuOptionCreate,
@@ -55,6 +54,7 @@ import { StoreAccessGuard } from "src/utils/guards/store-access.guard";
 import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import { MenuOptionChoiceService } from "./menu-option-choice.service";
 import { MenuOptionService } from "./menu-option.service";
+import { JwtAuth } from "src/decorators/auth.decorator";
 
 /**
  * 메뉴 옵션·선택지 관리.
@@ -64,9 +64,8 @@ import { MenuOptionService } from "./menu-option.service";
  * 옵션만 바뀌었을 때 메뉴 캐시까지 무효화하지 않기 위한 분리다.
  */
 @ApiTags("Menu Option")
-@ApiBearerAuth()
 @Controller(":storeId")
-@UseGuards(JwtAuthGuard, StoreAccessGuard)
+@JwtAuth(StoreAccessGuard)
 export class MenuOptionController {
   constructor(
     private readonly menuOptionService: MenuOptionService,

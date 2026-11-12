@@ -9,7 +9,7 @@ import {
   Post,
   UseGuards,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { ApiTags } from "@nestjs/swagger";
 import {
   createOrderPayloadSchema,
   storeIdParamsSchema,
@@ -44,15 +44,14 @@ import {
   CreateOrderPayloadDto,
   UpdateOrderPayloadDto,
 } from "src/dto/request/order.dto";
-import { JwtAuthGuard } from "src/auth/guards/jwt-auth.guard";
 import { OrderAccessGuard } from "src/utils/guards/order-access.guard";
 import { TableAccessGuard } from "src/utils/guards/table-access.guard";
 import { ORDER_STATUS_MESSAGE_MAP } from "./orders-status-notice-message.const";
+import { JwtAuth } from "src/decorators/auth.decorator";
 
 @ApiTags("Order")
-@ApiBearerAuth()
 @Controller()
-@UseGuards(JwtAuthGuard)
+@JwtAuth()
 export class OrdersController {
   constructor(
     private readonly orderService: OrdersService,

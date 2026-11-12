@@ -29,10 +29,10 @@ import {
 } from "src/dto/response/table.dto";
 import { CreateSessionPayloadDto } from "src/dto/request/session.dto";
 import { Session } from "src/decorators/session.decorator";
-import { SessionAuth } from "src/utils/guards/table-session-auth.guard";
 import { responseCookie } from "src/utils/cookies";
 import { MenuImageService } from "src/common/image/menu-image.service";
 import { StoreOpenStateService } from "src/common/business-hours";
+import { TableSessionAuth } from "src/decorators/auth.decorator";
 
 export type UpdateCustomerTableSessionDto = z.infer<
   typeof updateCustomerSessionPayloadSchema
@@ -73,7 +73,7 @@ export class CustomerSessionController {
   }
 
   @Get("me")
-  @UseGuards(SessionAuth)
+  @TableSessionAuth()
   @DocsSessionGetAlive()
   getAliveSession(
     @Session() tableSession: TableSession
@@ -82,10 +82,8 @@ export class CustomerSessionController {
   }
 
   @Patch("me")
-  @UseGuards(
-    SessionAuth,
-    ZodValidation({ body: updateCustomerSessionPayloadSchema })
-  )
+  @TableSessionAuth()
+  @UseGuards(ZodValidation({ body: updateCustomerSessionPayloadSchema }))
   @DocsSessionUpdateByCustomer()
   async partialUpdateByCustomer(
     @Session() tableSession: TableSession,
@@ -112,7 +110,7 @@ export class CustomerSessionController {
   }
 
   @Get("me/store-context")
-  @UseGuards(SessionAuth)
+  @TableSessionAuth()
   @DocsSessionGetStoreContext()
   async getStoreContext(
     @Session() tableSession: TableSession

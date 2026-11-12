@@ -25,7 +25,6 @@ const meta = {
     ok: { status: 204, description: "주문 항목 삭제 성공" },
   },
   badRequest: { status: 400, description: "잘못된 요청" },
-  unauthorized: { status: 401, description: "인증되지 않은 요청" },
   notFound: { status: 404, description: "주문 항목을 찾을 수 없음" },
 };
 
@@ -34,8 +33,7 @@ export const DocsOrderItemCreate = () =>
     ApiOperation({ summary: meta.create.summary }),
     ApiParam(paramsDocs.orderId),
     ApiResponse({ ...meta.create.ok, type: PublicOrderItemDto }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized)
+    ApiResponse(meta.badRequest)
   );
 
 export const DocsOrderItemGetList = () =>
@@ -43,8 +41,7 @@ export const DocsOrderItemGetList = () =>
     ApiOperation({ summary: meta.getList.summary }),
     ApiParam(paramsDocs.orderId),
     ApiQuery(paramsDocs.query.filter.orderItem),
-    ApiResponse({ ...meta.getList.ok, type: [PublicOrderItemDto] }),
-    ApiResponse(meta.unauthorized)
+    ApiResponse({ ...meta.getList.ok, type: [PublicOrderItemDto] })
   );
 
 export const DocsOrderItemGetUnique = () =>
@@ -52,7 +49,6 @@ export const DocsOrderItemGetUnique = () =>
     ApiOperation({ summary: meta.getUnique.summary }),
     ApiParam(paramsDocs.orderItemId),
     ApiResponse({ ...meta.getUnique.ok, type: PublicOrderItemDto }),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );
 
@@ -62,7 +58,6 @@ export const DocsOrderItemUpdate = () =>
     ApiParam(paramsDocs.orderItemId),
     ApiResponse({ ...meta.update.ok, type: PublicOrderItemDto }),
     ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );
 
@@ -71,6 +66,5 @@ export const DocsOrderItemDelete = () =>
     ApiOperation({ summary: meta.delete.summary }),
     ApiParam(paramsDocs.orderItemId),
     ApiResponse(meta.delete.ok),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );

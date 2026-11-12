@@ -23,7 +23,6 @@ import {
   updateCartItemPayloadSchema,
 } from "@ssurak/schema";
 import { ZodValidation } from "src/utils/guards/zod-validation.guard";
-import { SessionAuth } from "src/utils/guards/table-session-auth.guard";
 import { Session } from "src/decorators/session.decorator";
 import { CartService } from "./carts.service";
 import {
@@ -38,10 +37,11 @@ import {
   DocsCustomerCartClear,
 } from "src/docs/cart.docs";
 import { CartEventsService } from "src/realtime/cart-events.service";
+import { TableSessionAuth } from "src/decorators/auth.decorator";
 
 @ApiTags("Customer Cart")
 @Controller("sessions/carts")
-@UseGuards(SessionAuth)
+@TableSessionAuth()
 export class CartController {
   constructor(
     private readonly cartService: CartService,

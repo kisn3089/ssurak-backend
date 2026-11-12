@@ -25,7 +25,6 @@ const meta = {
     ok: { status: 204, description: "관리자 삭제 성공" },
   },
   badRequest: { status: 400, description: "잘못된 요청" },
-  unauthorized: { status: 401, description: "인증되지 않은 요청" },
   notFound: { status: 404, description: "관리자를 찾을 수 없음" },
 };
 
@@ -33,15 +32,13 @@ export const DocsAdminCreate = () =>
   applyDecorators(
     ApiOperation({ summary: meta.create.summary }),
     ApiResponse({ ...meta.create.ok, type: PublicAdminDto }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized)
+    ApiResponse(meta.badRequest)
   );
 
 export const DocsAdminGetList = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getList.summary }),
-    ApiResponse({ ...meta.getList.ok, type: [PublicAdminDto] }),
-    ApiResponse(meta.unauthorized)
+    ApiResponse({ ...meta.getList.ok, type: [PublicAdminDto] })
   );
 
 export const DocsAdminGetUnique = () =>
@@ -58,7 +55,6 @@ export const DocsAdminUpdate = () =>
     ApiParam(paramsDocs.adminId),
     ApiResponse({ ...meta.update.ok, type: PublicAdminDto }),
     ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );
 
@@ -67,6 +63,5 @@ export const DocsAdminDelete = () =>
     ApiOperation({ summary: meta.delete.summary }),
     ApiParam(paramsDocs.adminId),
     ApiResponse(meta.delete.ok),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );

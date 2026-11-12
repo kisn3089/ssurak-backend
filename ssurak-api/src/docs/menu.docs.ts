@@ -45,7 +45,6 @@ const meta = {
     },
   },
   badRequest: { status: 400, description: "잘못된 요청" },
-  unauthorized: { status: 401, description: "인증되지 않은 요청" },
   notFound: { status: 404, description: "메뉴를 찾을 수 없음" },
   orderMismatch: {
     status: 409,
@@ -60,16 +59,14 @@ export const DocsMenuCreate = () =>
     ApiOperation({ summary: meta.create.summary }),
     ApiParam(paramsDocs.storeId),
     ApiResponse({ ...meta.create.ok, type: PublicMenuDto }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized)
+    ApiResponse(meta.badRequest)
   );
 
 export const DocsMenuGetList = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getList.summary }),
     ApiParam(paramsDocs.storeId),
-    ApiResponse({ ...meta.getList.ok, type: [PublicMenuDto] }),
-    ApiResponse(meta.unauthorized)
+    ApiResponse({ ...meta.getList.ok, type: [PublicMenuDto] })
   );
 
 export const DocsMenuGetUnique = () =>
@@ -78,7 +75,6 @@ export const DocsMenuGetUnique = () =>
     ApiParam(paramsDocs.storeId),
     ApiParam(paramsDocs.menuId),
     ApiResponse({ ...meta.getUnique.ok, type: PublicMenuDto }),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );
 
@@ -89,7 +85,6 @@ export const DocsMenuUpdate = () =>
     ApiParam(paramsDocs.menuId),
     ApiResponse({ ...meta.update.ok, type: PublicMenuDto }),
     ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );
 
@@ -106,7 +101,6 @@ export const DocsMenuReorder = () =>
     ApiResponse({ ...meta.reorder.ok, type: [PublicMenuDto] }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.notFound),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.orderMismatch)
   );
 
@@ -114,8 +108,7 @@ export const DocsMenuGetDeletedList = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getDeletedList.summary }),
     ApiParam(paramsDocs.storeId),
-    ApiResponse({ ...meta.getDeletedList.ok, type: [PublicRestorableMenuDto] }),
-    ApiResponse(meta.unauthorized)
+    ApiResponse({ ...meta.getDeletedList.ok, type: [PublicRestorableMenuDto] })
   );
 
 export const DocsMenuRestore = () =>
@@ -124,7 +117,6 @@ export const DocsMenuRestore = () =>
     ApiParam(paramsDocs.storeId),
     ApiParam(paramsDocs.menuId),
     ApiResponse({ ...meta.restore.ok, type: PublicMenuDto }),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.restore.expired)
   );
 
@@ -134,6 +126,5 @@ export const DocsMenuDelete = () =>
     ApiParam(paramsDocs.storeId),
     ApiParam(paramsDocs.menuId),
     ApiResponse(meta.delete.ok),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );

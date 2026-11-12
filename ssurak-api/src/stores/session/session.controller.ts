@@ -17,7 +17,7 @@ import { SessionService } from "./session.service";
 import { PublicSessionWithTableDto } from "src/dto/response/session.dto";
 import { PublicTableSessionDto } from "src/dto/response/table.dto";
 import { StoreAccessGuard } from "src/utils/guards/store-access.guard";
-import { JwtAuthGuard } from "src/auth/guards/jwt-auth.guard";
+import { JwtAuth } from "src/decorators/auth.decorator";
 
 export type UpdateTableSessionDto = z.infer<typeof updateSessionPayloadSchema>;
 export type UpdateCustomerTableSessionDto = z.infer<
@@ -26,7 +26,7 @@ export type UpdateCustomerTableSessionDto = z.infer<
 
 @ApiTags("Table Session")
 @Controller()
-@UseGuards(JwtAuthGuard, StoreAccessGuard)
+@JwtAuth(StoreAccessGuard)
 export class SessionController {
   constructor(private readonly sessionService: SessionService) {}
 

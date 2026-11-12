@@ -8,7 +8,6 @@ const meta = {
     summary: "현재 로그인한 사용자 정보 조회",
     ok: { status: 200, description: "사용자 정보 반환" },
   },
-  unauthorized: { status: 401, description: "인증되지 않은 요청" },
 };
 
 export const DocsMeFind = () =>
@@ -22,6 +21,5 @@ export const DocsMeFind = () =>
           { $ref: getSchemaPath(PublicAdminDto) },
         ],
       },
-    }),
-    ApiResponse(meta.unauthorized)
+    })
   );

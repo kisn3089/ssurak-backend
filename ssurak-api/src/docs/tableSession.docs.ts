@@ -1,11 +1,5 @@
 import { applyDecorators } from "@nestjs/common";
-import {
-  ApiBearerAuth,
-  ApiOperation,
-  ApiParam,
-  ApiQuery,
-  ApiResponse,
-} from "@nestjs/swagger";
+import { ApiOperation, ApiParam, ApiQuery, ApiResponse } from "@nestjs/swagger";
 import {
   PublicTableSessionDto,
   TableWithStoreContextDto,
@@ -51,42 +45,34 @@ const meta = {
     summary: "세션 수정 (만료 연장 등)",
     ok: { status: 200, description: "세션 수정 성공" },
   },
-  unauthorized: { status: 401, description: "인증되지 않은 요청" },
-  sessionUnauthorized: { status: 401, description: "세션 인증 실패" },
   notFound: { status: 404, description: "세션을 찾을 수 없음" },
 };
 
 export const DocsSessionGetList = () =>
   applyDecorators(
-    ApiBearerAuth(),
     ApiOperation({ summary: meta.getList.summary }),
     ApiParam(paramsDocs.storeId),
     ApiQuery(paramsDocs.query.filter.session),
     ApiQuery(paramsDocs.query.include.orderItems),
-    ApiResponse({ ...meta.getList.ok, type: [PublicSessionWithTableDto] }),
-    ApiResponse(meta.unauthorized)
+    ApiResponse({ ...meta.getList.ok, type: [PublicSessionWithTableDto] })
   );
 
 export const DocsSessionGetUnique = () =>
   applyDecorators(
-    ApiBearerAuth(),
     ApiOperation({ summary: meta.getUnique.summary }),
     ApiParam(paramsDocs.storeId),
     ApiParam(paramsDocs.sessionId),
     ApiQuery(paramsDocs.query.include.orderItems),
     ApiResponse({ ...meta.getUnique.ok, type: PublicSessionWithTableDto }),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );
 
 export const DocsSessionUpdate = () =>
   applyDecorators(
-    ApiBearerAuth(),
     ApiOperation({ summary: meta.update.summary }),
     ApiParam(paramsDocs.storeId),
     ApiParam(paramsDocs.sessionId),
-    ApiResponse({ ...meta.update.ok, type: PublicTableSessionDto }),
-    ApiResponse(meta.sessionUnauthorized)
+    ApiResponse({ ...meta.update.ok, type: PublicTableSessionDto })
   );
 
 export const DocsSessionFindOrCreate = () =>
@@ -99,22 +85,19 @@ export const DocsSessionGetAlive = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getAliveSession.summary }),
     ApiParam(paramsDocs.sessionToken),
-    ApiResponse({ ...meta.getAliveSession.ok, type: PublicTableSessionDto }),
-    ApiResponse(meta.sessionUnauthorized)
+    ApiResponse({ ...meta.getAliveSession.ok, type: PublicTableSessionDto })
   );
 
 export const DocsSessionUpdateByCustomer = () =>
   applyDecorators(
     ApiOperation({ summary: meta.update.summary }),
     ApiParam(paramsDocs.sessionToken),
-    ApiResponse({ ...meta.update.ok, type: PublicTableSessionDto }),
-    ApiResponse(meta.sessionUnauthorized)
+    ApiResponse({ ...meta.update.ok, type: PublicTableSessionDto })
   );
 
 export const DocsSessionGetStoreContext = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getStoreContext.summary }),
     ApiParam(paramsDocs.sessionToken),
-    ApiResponse({ ...meta.getStoreContext.ok, type: TableWithStoreContextDto }),
-    ApiResponse(meta.sessionUnauthorized)
+    ApiResponse({ ...meta.getStoreContext.ok, type: TableWithStoreContextDto })
   );

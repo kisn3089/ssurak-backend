@@ -10,7 +10,7 @@ import {
   Post,
   UseGuards,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { ApiTags } from "@nestjs/swagger";
 import { OrderItemService } from "./orderItem.service";
 import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import {
@@ -31,17 +31,16 @@ import {
   CreateOrderItemPayloadDto,
   UpdateOrderItemPayloadDto,
 } from "src/dto/request/order-item.dto";
-import { JwtAuthGuard } from "src/auth/guards/jwt-auth.guard";
 import { OrderAccessGuard } from "src/utils/guards/order-access.guard";
 import { OrderItemAccessGuard } from "src/utils/guards/order-item-access.guard";
 import { Client } from "src/decorators/client.decorator";
 import type { Owner } from "@ssurak/db";
 import { OrderEventsService } from "src/realtime/order-events.service";
+import { JwtAuth } from "src/decorators/auth.decorator";
 
 @ApiTags("Order Item")
-@ApiBearerAuth()
 @Controller()
-@UseGuards(JwtAuthGuard)
+@JwtAuth()
 export class OrderItemController {
   constructor(
     private readonly orderItemService: OrderItemService,

@@ -10,7 +10,7 @@ import {
   Delete,
   HttpCode,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { ApiTags } from "@nestjs/swagger";
 import { MenuService } from "./menu.service";
 import type { Owner } from "@ssurak/db";
 import { MenuImageService } from "src/common/image/menu-image.service";
@@ -46,13 +46,12 @@ import {
   UpdateMenuPayloadDto,
 } from "src/dto/request/menu.dto";
 import { StoreAccessGuard } from "src/utils/guards/store-access.guard";
-import { JwtAuthGuard } from "src/auth/guards/jwt-auth.guard";
 import { CategoryService } from "./category.service";
+import { JwtAuth } from "src/decorators/auth.decorator";
 
 @ApiTags("Menu")
-@ApiBearerAuth()
 @Controller(":storeId/menus")
-@UseGuards(JwtAuthGuard, StoreAccessGuard)
+@JwtAuth(StoreAccessGuard)
 export class MenuController {
   constructor(
     private readonly menuService: MenuService,

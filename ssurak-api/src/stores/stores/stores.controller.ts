@@ -9,7 +9,7 @@ import {
   Post,
   UseGuards,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { ApiTags } from "@nestjs/swagger";
 import { StoresService } from "./stores.service";
 import { Client } from "src/decorators/client.decorator";
 import type { Owner, User } from "@ssurak/db";
@@ -31,13 +31,12 @@ import {
   DocsStoreUpdate,
 } from "src/docs/store.docs";
 import { StoreAccessGuard } from "src/utils/guards/store-access.guard";
-import { JwtAuthGuard } from "src/auth/guards/jwt-auth.guard";
 import { ZodValidation } from "src/utils/guards/zod-validation.guard";
+import { JwtAuth } from "src/decorators/auth.decorator";
 
 @ApiTags("Store")
-@ApiBearerAuth()
 @Controller()
-@UseGuards(JwtAuthGuard)
+@JwtAuth()
 export class StoresController {
   constructor(private readonly storeService: StoresService) {}
 

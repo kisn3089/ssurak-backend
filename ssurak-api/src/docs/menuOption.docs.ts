@@ -14,7 +14,6 @@ const meta = {
       "트리거 참조 오류(MENU_OPTION_TRIGGER_INVALID), " +
       "순환 참조(MENU_OPTION_TRIGGER_CYCLE) 포함",
   },
-  unauthorized: { status: 401, description: "인증되지 않은 요청" },
   notFound: { status: 404, description: "메뉴·옵션·선택지를 찾을 수 없음" },
   duplicatedName: {
     status: 409,
@@ -49,7 +48,6 @@ export const DocsMenuOptionGetList = () =>
       description: "옵션 목록 반환. 옵션이 없으면 빈 배열",
       type: [PublicMenuOptionDto],
     }),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );
 
@@ -66,7 +64,6 @@ export const DocsMenuOptionGetUnique = () =>
       description: "옵션 조회 성공",
       type: PublicMenuOptionDto,
     }),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );
 
@@ -86,7 +83,6 @@ export const DocsMenuOptionCreate = () =>
       type: PublicMenuOptionDto,
     }),
     ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound),
     ApiResponse(meta.duplicatedName)
   );
@@ -106,7 +102,6 @@ export const DocsMenuOptionUpdate = () =>
       type: PublicMenuOptionDto,
     }),
     ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound),
     ApiResponse(meta.duplicatedName)
   );
@@ -121,7 +116,6 @@ export const DocsMenuOptionDelete = () =>
     ApiParam(paramsDocs.storeId),
     ApiParam(paramsDocs.optionId),
     ApiResponse({ status: 204, description: "옵션 삭제 성공" }),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );
 
@@ -141,7 +135,6 @@ export const DocsMenuOptionReorder = () =>
       type: [PublicMenuOptionDto],
     }),
     ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound),
     ApiResponse(meta.orderMismatch)
   );
@@ -160,7 +153,6 @@ export const DocsOptionChoiceGetList = () =>
       description: "선택지 목록 반환",
       type: [PublicOptionChoiceDto],
     }),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );
 
@@ -174,7 +166,6 @@ export const DocsOptionChoiceGetUnique = () =>
       description: "선택지 조회 성공",
       type: PublicOptionChoiceDto,
     }),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );
 
@@ -189,7 +180,6 @@ export const DocsOptionChoiceCreate = () =>
       type: PublicOptionChoiceDto,
     }),
     ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound),
     ApiResponse(meta.duplicatedName)
   );
@@ -208,7 +198,6 @@ export const DocsOptionChoiceUpdate = () =>
       type: PublicOptionChoiceDto,
     }),
     ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound),
     ApiResponse(meta.duplicatedName)
   );
@@ -223,7 +212,6 @@ export const DocsOptionChoiceDelete = () =>
     ApiParam(paramsDocs.choiceId),
     ApiResponse({ status: 204, description: "선택지 삭제 성공" }),
     ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound),
     ApiResponse(meta.lastChoice)
   );
@@ -242,7 +230,6 @@ export const DocsOptionChoiceReorder = () =>
       type: [PublicOptionChoiceDto],
     }),
     ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound),
     ApiResponse(meta.orderMismatch)
   );

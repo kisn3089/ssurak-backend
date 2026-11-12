@@ -37,7 +37,6 @@ const meta = {
     ok: { status: 200, description: "영업 상태 반환" },
   },
   badRequest: { status: 400, description: "잘못된 요청" },
-  unauthorized: { status: 401, description: "인증되지 않은 요청" },
   notFound: { status: 404, description: "매장 또는 휴무일을 찾을 수 없음" },
   conflict: { status: 409, description: "이미 등록된 날짜" },
 };
@@ -64,7 +63,6 @@ export const DocsBusinessHoursGet = () =>
     }),
     ApiParam(paramsDocs.storeId),
     ApiResponse({ ...meta.getHours.ok, type: [PublicBusinessHourDto] }),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );
 
@@ -78,7 +76,6 @@ export const DocsBusinessHoursReplace = () =>
     ApiParam(paramsDocs.storeId),
     ApiResponse({ ...meta.replaceHours.ok, type: [PublicBusinessHourDto] }),
     ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );
 
@@ -89,7 +86,6 @@ export const DocsClosureGetList = () =>
     ApiQuery(rangeQuery.from),
     ApiQuery(rangeQuery.to),
     ApiResponse({ ...meta.getClosures.ok, type: [PublicClosureDto] }),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );
 
@@ -103,7 +99,6 @@ export const DocsClosureCreate = () =>
     ApiParam(paramsDocs.storeId),
     ApiResponse({ ...meta.createClosure.ok, type: PublicClosureDto }),
     ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound),
     ApiResponse(meta.conflict)
   );
@@ -118,7 +113,6 @@ export const DocsClosureUpdate = () =>
     ApiParam(paramsDocs.closureId),
     ApiResponse({ ...meta.updateClosure.ok, type: PublicClosureDto }),
     ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );
 
@@ -128,7 +122,6 @@ export const DocsClosureDelete = () =>
     ApiParam(paramsDocs.storeId),
     ApiParam(paramsDocs.closureId),
     ApiResponse(meta.deleteClosure.ok),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );
 
@@ -141,6 +134,5 @@ export const DocsBusinessStatusGet = () =>
     }),
     ApiParam(paramsDocs.storeId),
     ApiResponse({ ...meta.getStatus.ok, type: StoreOpenStateDto }),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );

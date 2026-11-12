@@ -11,7 +11,7 @@ import {
   Query,
   UseGuards,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { ApiTags } from "@nestjs/swagger";
 import type { Owner } from "@ssurak/db";
 import {
   closureRangeQuerySchema,
@@ -21,7 +21,6 @@ import {
   storeIdParamsSchema,
   updateClosurePayloadSchema,
 } from "@ssurak/schema";
-import { JwtAuthGuard } from "src/auth/guards/jwt-auth.guard";
 import { Client } from "src/decorators/client.decorator";
 import {
   DocsBusinessHoursGet,
@@ -46,11 +45,11 @@ import {
 import { StoreAccessGuard } from "src/utils/guards/store-access.guard";
 import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import { BusinessHoursService } from "./business-hours.service";
+import { JwtAuth } from "src/decorators/auth.decorator";
 
 @ApiTags("Store Business Hours")
-@ApiBearerAuth()
 @Controller(":storeId")
-@UseGuards(JwtAuthGuard, StoreAccessGuard)
+@JwtAuth(StoreAccessGuard)
 export class BusinessHoursController {
   constructor(private readonly businessHoursService: BusinessHoursService) {}
 

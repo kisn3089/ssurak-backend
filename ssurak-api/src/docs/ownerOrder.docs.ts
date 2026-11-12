@@ -45,7 +45,6 @@ const meta = {
     ok: { status: 200, description: "주문 취소 성공" },
   },
   badRequest: { status: 400, description: "잘못된 요청" },
-  unauthorized: { status: 401, description: "인증되지 않은 요청" },
   notFound: { status: 404, description: "주문을 찾을 수 없음" },
 };
 
@@ -53,8 +52,7 @@ export const DocsOwnerOrderGetBoard = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getBoard.summary }),
     ApiParam(paramsDocs.storeId),
-    ApiResponse({ ...meta.getBoard.ok, type: [BoardTableDto] }),
-    ApiResponse(meta.unauthorized)
+    ApiResponse({ ...meta.getBoard.ok, type: [BoardTableDto] })
   );
 
 export const DocsOwnerOrderGetListByStore = () =>
@@ -64,8 +62,7 @@ export const DocsOwnerOrderGetListByStore = () =>
     ApiResponse({
       ...meta.getListByStore.ok,
       type: [PublicOrderWithItemsDto],
-    }),
-    ApiResponse(meta.unauthorized)
+    })
   );
 
 export const DocsOwnerOrderGetUnique = () =>
@@ -73,7 +70,6 @@ export const DocsOwnerOrderGetUnique = () =>
     ApiOperation({ summary: meta.getUnique.summary }),
     ApiParam(paramsDocs.orderId),
     ApiResponse({ ...meta.getUnique.ok, type: PublicOrderWithItemsDto }),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );
 
@@ -83,7 +79,6 @@ export const DocsOwnerOrderUpdate = () =>
     ApiParam(paramsDocs.orderId),
     ApiResponse({ ...meta.update.ok, type: PublicOrderWithItemsDto }),
     ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );
 
@@ -92,7 +87,6 @@ export const DocsOwnerOrderCancel = () =>
     ApiOperation({ summary: meta.cancel.summary }),
     ApiParam(paramsDocs.orderId),
     ApiResponse(meta.cancel.ok),
-    ApiResponse(meta.unauthorized),
     ApiResponse(meta.notFound)
   );
 
@@ -103,8 +97,7 @@ export const DocsOwnerOrderGetActiveSession = () =>
     ApiResponse({
       ...meta.getActiveSession.ok,
       type: [BoardTableSessionDto],
-    }),
-    ApiResponse(meta.unauthorized)
+    })
   );
 
 export const DocsOwnerOrderCreate = () =>
@@ -112,14 +105,12 @@ export const DocsOwnerOrderCreate = () =>
     ApiOperation({ summary: meta.create.summary }),
     ApiParam(paramsDocs.tableId),
     ApiResponse({ ...meta.create.ok, type: PublicOrderWithItemsDto }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized)
+    ApiResponse(meta.badRequest)
   );
 
 export const DocsOwnerOrderGetList = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getList.summary }),
     ApiParam(paramsDocs.tableId),
-    ApiResponse({ ...meta.getList.ok, type: [PublicOrderWithItemsDto] }),
-    ApiResponse(meta.unauthorized)
+    ApiResponse({ ...meta.getList.ok, type: [PublicOrderWithItemsDto] })
   );

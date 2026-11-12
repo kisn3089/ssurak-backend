@@ -11,7 +11,6 @@ import {
   Res,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { SessionAuth } from "src/utils/guards/table-session-auth.guard";
 import {
   COOKIE_TABLE,
   OrderStatus,
@@ -37,10 +36,11 @@ import { OrdersService } from "./orders.service";
 import { responseCookie } from "src/utils/cookies";
 import { OrderEventsService } from "src/realtime/order-events.service";
 import { ORDER_STATUS_MESSAGE_MAP } from "./orders-status-notice-message.const";
+import { TableSessionAuth } from "src/decorators/auth.decorator";
 
 @ApiTags("Customer Order")
 @Controller("sessions/orders")
-@UseGuards(SessionAuth)
+@TableSessionAuth()
 export class CustomerOrdersController {
   constructor(
     private readonly orderService: OrdersService,

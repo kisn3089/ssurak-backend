@@ -3,17 +3,16 @@ import {
   Controller,
   Post,
   UploadedFile,
-  UseGuards,
 } from "@nestjs/common";
 import type { Owner } from "@ssurak/db";
-import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard";
 import { Client } from "src/decorators/client.decorator";
 import { ImageUpload } from "./image-upload.decorator";
 import { MAX_UPLOAD_IMAGE_FILE_SIZE_MB } from "./storage.constants";
 import { StorageService } from "./storage.service";
+import { JwtAuth } from "src/decorators/auth.decorator";
 
 @Controller()
-@UseGuards(JwtAuthGuard)
+@JwtAuth()
 export class StorageController {
   constructor(private readonly storageService: StorageService) {}
 
