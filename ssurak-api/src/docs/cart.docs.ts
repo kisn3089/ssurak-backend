@@ -1,5 +1,5 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiOperation, ApiResponse } from "@nestjs/swagger";
+import { ApiResponse } from "@nestjs/swagger";
 import {
   CartDataDto,
   CartWithNoticeDto,
@@ -45,14 +45,12 @@ const meta = {
 
 export const DocsCustomerCartGet = () =>
   applyDecorators(
-    ApiOperation({ summary: meta.getCartByStore.summary }),
     ApiResponse({ ...meta.getCartByStore.ok, type: CartDataDto }),
     ApiResponse(meta.notFound)
   );
 
 export const DocsCustomerCartAddItem = () =>
   applyDecorators(
-    ApiOperation({ summary: meta.addItem.summary }),
     ApiResponse({ ...meta.addItem.ok, type: CartWithNoticeDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.serviceUnavailable)
@@ -60,7 +58,6 @@ export const DocsCustomerCartAddItem = () =>
 
 export const DocsCustomerCartUpdateItem = () =>
   applyDecorators(
-    ApiOperation({ summary: meta.updateItem.summary }),
     ApiResponse({ ...meta.updateItem.ok, type: CartWithOptionalNoticeDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.notFound),
@@ -69,17 +66,13 @@ export const DocsCustomerCartUpdateItem = () =>
 
 export const DocsCustomerCartRemoveItem = () =>
   applyDecorators(
-    ApiOperation({ summary: meta.removeItem.summary }),
     ApiResponse({ ...meta.removeItem.ok, type: CartWithNoticeDto }),
     ApiResponse(meta.notFound),
     ApiResponse(meta.serviceUnavailable)
   );
 
 export const DocsCustomerCartClear = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.clearCart.summary }),
-    ApiResponse(meta.clearCart.ok)
-  );
+  applyDecorators(ApiResponse(meta.clearCart.ok));
 
 // ============================================================
 // Owner Cart
@@ -87,7 +80,6 @@ export const DocsCustomerCartClear = () =>
 
 export const DocsOwnerCartGet = () =>
   applyDecorators(
-    ApiOperation({ summary: meta.getCartByOwner.summary }),
     ApiResponse({ ...meta.getCartByOwner.ok, type: CartDataDto }),
     ApiResponse(meta.notFound)
   );

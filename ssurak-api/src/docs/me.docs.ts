@@ -1,5 +1,5 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiOperation, ApiResponse, getSchemaPath } from "@nestjs/swagger";
+import { ApiResponse, getSchemaPath } from "@nestjs/swagger";
 import { PublicOwnerDto } from "src/dto/response/owner.dto";
 import { PublicAdminDto } from "src/dto/response/admin.dto";
 
@@ -12,7 +12,6 @@ const meta = {
 
 export const DocsMeFind = () =>
   applyDecorators(
-    ApiOperation({ summary: meta.find.summary }),
     ApiResponse({
       ...meta.find.ok,
       schema: {

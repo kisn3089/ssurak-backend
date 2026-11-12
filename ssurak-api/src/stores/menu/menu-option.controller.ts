@@ -200,7 +200,7 @@ export class MenuOptionController {
     return choices.map((choice) => PublicOptionChoiceDto.schema.parse(choice));
   }
 
-  /** "reorder"가 선택지 ID로 잡히지 않도록 :choiceId 라우트보다 먼저 선언한다. */
+  // "reorder"가 선택지 ID로 잡히지 않도록 :choiceId 라우트보다 먼저 선언한다.
   @Put("options/:optionId/choices/reorder")
   @Validate({
     params: storeIdAndOptionIdParamsSchema,
@@ -225,6 +225,7 @@ export class MenuOptionController {
     );
   }
 
+  /** 옵션 선택지 추가 */
   @Post("options/:optionId/choices")
   @Validate({
     params: storeIdAndOptionIdParamsSchema,
@@ -247,6 +248,7 @@ export class MenuOptionController {
     return PublicOptionChoiceDto.schema.parse(created);
   }
 
+  /** 옵션 선택지 단건 조회 */
   @Get("choices/:choiceId")
   @Validate({ params: storeIdAndChoiceIdParamsSchema })
   @DocsOptionChoiceGetUnique()

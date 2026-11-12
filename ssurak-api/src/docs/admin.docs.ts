@@ -1,6 +1,5 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiOperation, ApiResponse } from "@nestjs/swagger";
-import { PublicAdminDto } from "src/dto/response/admin.dto";
+import { ApiResponse } from "@nestjs/swagger";
 
 const meta = {
   create: {
@@ -28,36 +27,15 @@ const meta = {
 };
 
 export const DocsAdminCreate = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.create.summary }),
-    ApiResponse({ ...meta.create.ok, type: PublicAdminDto }),
-    ApiResponse(meta.badRequest)
-  );
+  applyDecorators(ApiResponse(meta.badRequest));
 
-export const DocsAdminGetList = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.getList.summary }),
-    ApiResponse({ ...meta.getList.ok, type: [PublicAdminDto] })
-  );
+export const DocsAdminGetList = () => applyDecorators();
 
 export const DocsAdminGetUnique = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.getUnique.summary }),
-    ApiResponse({ ...meta.getUnique.ok, type: PublicAdminDto }),
-    ApiResponse(meta.notFound)
-  );
+  applyDecorators(ApiResponse(meta.notFound));
 
 export const DocsAdminUpdate = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.update.summary }),
-    ApiResponse({ ...meta.update.ok, type: PublicAdminDto }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.notFound)
-  );
+  applyDecorators(ApiResponse(meta.badRequest), ApiResponse(meta.notFound));
 
 export const DocsAdminDelete = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.delete.summary }),
-    ApiResponse(meta.delete.ok),
-    ApiResponse(meta.notFound)
-  );
+  applyDecorators(ApiResponse(meta.notFound));

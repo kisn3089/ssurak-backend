@@ -41,7 +41,7 @@ import { Authorize } from "src/decorators/auth.decorator";
 export class OwnerController {
   constructor(private readonly ownerService: OwnerService) {}
 
-  /** 점주 계정은 admin이 발급한다 — 공개 가입 경로는 없다. */
+  // 점주 계정은 admin이 발급한다 — 공개 가입 경로는 없다.
   @Post()
   @Authorize(AdminRoleGuard)
   @Validate({ body: createOwnerPayloadSchema })
@@ -54,6 +54,7 @@ export class OwnerController {
     );
   }
 
+  /** 매장 소유자 목록 조회 */
   @Get()
   @DocsOwnerGetList()
   async list(@Client() owner: Owner): Promise<PublicOwnerDto[]> {
@@ -61,6 +62,7 @@ export class OwnerController {
     return PublicOwnerDto.schema.array().parse(owners);
   }
 
+  /** 특정 매장 소유자 조회 */
   @Get(":ownerId")
   @Authorize(OwnerAccessGuard)
   @Validate({ params: ownerIdParamsSchema })
@@ -71,6 +73,7 @@ export class OwnerController {
     );
   }
 
+  /** 매장 소유자 정보 수정 */
   @Patch(":ownerId")
   @Authorize(OwnerAccessGuard)
   @Validate({
@@ -87,6 +90,7 @@ export class OwnerController {
     );
   }
 
+  /** 매장 소유자 삭제 */
   @Delete(":ownerId")
   @HttpCode(204)
   @Authorize(OwnerAccessGuard)

@@ -1,10 +1,6 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiOperation, ApiResponse } from "@nestjs/swagger";
-import {
-  PublicTableSessionDto,
-  TableWithStoreContextDto,
-} from "src/dto/response/table.dto";
-import { PublicSessionWithTableDto } from "src/dto/response/session.dto";
+import { ApiResponse } from "@nestjs/swagger";
+import { TableWithStoreContextDto } from "src/dto/response/table.dto";
 
 const meta = {
   findOrCreate: {
@@ -47,45 +43,21 @@ const meta = {
   notFound: { status: 404, description: "세션을 찾을 수 없음" },
 };
 
-export const DocsSessionGetList = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.getList.summary }),
-    ApiResponse({ ...meta.getList.ok, type: [PublicSessionWithTableDto] })
-  );
+export const DocsSessionGetList = () => applyDecorators();
 
 export const DocsSessionGetUnique = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.getUnique.summary }),
-    ApiResponse({ ...meta.getUnique.ok, type: PublicSessionWithTableDto }),
-    ApiResponse(meta.notFound)
-  );
+  applyDecorators(ApiResponse(meta.notFound));
 
-export const DocsSessionUpdate = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.update.summary }),
-    ApiResponse({ ...meta.update.ok, type: PublicTableSessionDto })
-  );
+export const DocsSessionUpdate = () => applyDecorators();
 
 export const DocsSessionFindOrCreate = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.findOrCreate.summary }),
-    ApiResponse(meta.findOrCreate.ok)
-  );
+  applyDecorators(ApiResponse(meta.findOrCreate.ok));
 
-export const DocsSessionGetAlive = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.getAliveSession.summary }),
-    ApiResponse({ ...meta.getAliveSession.ok, type: PublicTableSessionDto })
-  );
+export const DocsSessionGetAlive = () => applyDecorators();
 
-export const DocsSessionUpdateByCustomer = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.update.summary }),
-    ApiResponse({ ...meta.update.ok, type: PublicTableSessionDto })
-  );
+export const DocsSessionUpdateByCustomer = () => applyDecorators();
 
 export const DocsSessionGetStoreContext = () =>
   applyDecorators(
-    ApiOperation({ summary: meta.getStoreContext.summary }),
     ApiResponse({ ...meta.getStoreContext.ok, type: TableWithStoreContextDto })
   );

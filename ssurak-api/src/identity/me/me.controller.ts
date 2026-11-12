@@ -15,6 +15,7 @@ import { JwtAuth } from "src/decorators/auth.decorator";
 export class MeController {
   constructor() {}
 
+  /** 현재 로그인한 사용자 정보 조회 */
   @Get()
   @DocsMeFind()
   findMe(

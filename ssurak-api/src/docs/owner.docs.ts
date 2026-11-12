@@ -1,6 +1,5 @@
 import { applyDecorators } from "@nestjs/common";
 import { ApiOperation, ApiResponse } from "@nestjs/swagger";
-import { PublicOwnerDto } from "src/dto/response/owner.dto";
 
 const meta = {
   create: {
@@ -35,36 +34,18 @@ export const DocsOwnerCreate = () =>
       summary: meta.create.summary,
       description: "admin 토큰으로만 호출할 수 있다 — 공개 가입 경로는 없다.",
     }),
-    ApiResponse({ ...meta.create.ok, type: PublicOwnerDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.adminOnly),
     ApiResponse(meta.duplicatedEmail)
   );
 
-export const DocsOwnerGetList = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.getList.summary }),
-    ApiResponse({ ...meta.getList.ok, type: [PublicOwnerDto] })
-  );
+export const DocsOwnerGetList = () => applyDecorators();
 
 export const DocsOwnerGetUnique = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.getUnique.summary }),
-    ApiResponse({ ...meta.getUnique.ok, type: PublicOwnerDto }),
-    ApiResponse(meta.notFound)
-  );
+  applyDecorators(ApiResponse(meta.notFound));
 
 export const DocsOwnerUpdate = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.update.summary }),
-    ApiResponse({ ...meta.update.ok, type: PublicOwnerDto }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.notFound)
-  );
+  applyDecorators(ApiResponse(meta.badRequest), ApiResponse(meta.notFound));
 
 export const DocsOwnerDelete = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.delete.summary }),
-    ApiResponse(meta.delete.ok),
-    ApiResponse(meta.notFound)
-  );
+  applyDecorators(ApiResponse(meta.notFound));

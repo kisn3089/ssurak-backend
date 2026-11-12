@@ -1,6 +1,5 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiOperation, ApiResponse } from "@nestjs/swagger";
-import { PublicStoreDto } from "src/dto/response/store.dto";
+import { ApiResponse } from "@nestjs/swagger";
 
 const meta = {
   create: {
@@ -28,35 +27,15 @@ const meta = {
 };
 
 export const DocsStoreCreate = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.create.summary }),
-    ApiResponse({ ...meta.create.ok, type: PublicStoreDto }),
-    ApiResponse(meta.badRequest)
-  );
+  applyDecorators(ApiResponse(meta.badRequest));
 
 export const DocsStoreUpdate = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.update.summary }),
-    ApiResponse({ ...meta.update.ok, type: PublicStoreDto }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.notFound)
-  );
+  applyDecorators(ApiResponse(meta.badRequest), ApiResponse(meta.notFound));
 
-export const DocsStoreGetList = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.getList.summary }),
-    ApiResponse({ ...meta.getList.ok, type: [PublicStoreDto] })
-  );
+export const DocsStoreGetList = () => applyDecorators();
 
 export const DocsStoreGetUnique = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.getUnique.summary }),
-    ApiResponse({ ...meta.getUnique.ok, type: PublicStoreDto }),
-    ApiResponse(meta.notFound)
-  );
+  applyDecorators(ApiResponse(meta.notFound));
 
 export const DocsStoreDelete = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.delete.summary }),
-    ApiResponse(meta.notImplemented)
-  );
+  applyDecorators(ApiResponse(meta.notImplemented));

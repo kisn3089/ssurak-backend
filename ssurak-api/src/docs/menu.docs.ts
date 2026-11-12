@@ -1,9 +1,6 @@
 import { applyDecorators } from "@nestjs/common";
 import { ApiOperation, ApiResponse } from "@nestjs/swagger";
-import {
-  PublicMenuDto,
-  PublicRestorableMenuDto,
-} from "src/dto/response/menu.dto";
+import { PublicMenuDto } from "src/dto/response/menu.dto";
 import { MENU_RETENTION_DAYS } from "src/stores/menu/menu-retention.const";
 
 const meta = {
@@ -54,32 +51,16 @@ const meta = {
 };
 
 export const DocsMenuCreate = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.create.summary }),
-    ApiResponse({ ...meta.create.ok, type: PublicMenuDto }),
-    ApiResponse(meta.badRequest)
-  );
+  applyDecorators(ApiResponse(meta.badRequest));
 
 export const DocsMenuGetList = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.getList.summary }),
-    ApiResponse({ ...meta.getList.ok, type: [PublicMenuDto] })
-  );
+  applyDecorators(ApiResponse({ ...meta.getList.ok, type: [PublicMenuDto] }));
 
 export const DocsMenuGetUnique = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.getUnique.summary }),
-    ApiResponse({ ...meta.getUnique.ok, type: PublicMenuDto }),
-    ApiResponse(meta.notFound)
-  );
+  applyDecorators(ApiResponse(meta.notFound));
 
 export const DocsMenuUpdate = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.update.summary }),
-    ApiResponse({ ...meta.update.ok, type: PublicMenuDto }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.notFound)
-  );
+  applyDecorators(ApiResponse(meta.badRequest), ApiResponse(meta.notFound));
 
 export const DocsMenuReorder = () =>
   applyDecorators(
@@ -90,17 +71,13 @@ export const DocsMenuReorder = () =>
         "409로 거절되며, 같은 배열을 여러 번 보내도 결과가 같다(멱등). " +
         "카테고리 간 이동은 메뉴 수정의 categoryId로 처리한다.",
     }),
-    ApiResponse({ ...meta.reorder.ok, type: [PublicMenuDto] }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.notFound),
     ApiResponse(meta.orderMismatch)
   );
 
 export const DocsMenuGetDeletedList = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.getDeletedList.summary }),
-    ApiResponse({ ...meta.getDeletedList.ok, type: [PublicRestorableMenuDto] })
-  );
+  applyDecorators(ApiOperation({ summary: meta.getDeletedList.summary }));
 
 export const DocsMenuRestore = () =>
   applyDecorators(
@@ -109,9 +86,4 @@ export const DocsMenuRestore = () =>
     ApiResponse(meta.restore.expired)
   );
 
-export const DocsMenuDelete = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.delete.summary }),
-    ApiResponse(meta.delete.ok),
-    ApiResponse(meta.notFound)
-  );
+export const DocsMenuDelete = () => applyDecorators(ApiResponse(meta.notFound));

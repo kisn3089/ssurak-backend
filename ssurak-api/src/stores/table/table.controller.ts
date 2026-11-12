@@ -41,6 +41,7 @@ import { Validate } from "src/decorators/validate.decorator";
 export class TableController {
   constructor(private readonly tableService: TableService) {}
 
+  /** 테이블 생성 */
   @Post()
   @Validate({
     params: storeIdParamsSchema,
@@ -54,6 +55,7 @@ export class TableController {
     return await this.tableService.createTable(storeId, createTablePayload);
   }
 
+  /** 테이블 목록 조회 */
   @Get()
   @Validate({ params: storeIdParamsSchema, query: tableListQuerySchema })
   @DocsTableGetList()
@@ -64,6 +66,7 @@ export class TableController {
     return await this.tableService.getTableList(storeId, query);
   }
 
+  /** 특정 테이블 조회 */
   @Get(":tableId")
   @Validate({ params: storeIdAndTableIdParamsSchema })
   @DocsTableGetUnique()
@@ -74,6 +77,7 @@ export class TableController {
     return await this.tableService.getTableUnique({ storeId, tableId });
   }
 
+  /** 테이블 정보 수정 */
   @Patch(":tableId")
   @Validate({
     params: storeIdAndTableIdParamsSchema,
@@ -91,6 +95,7 @@ export class TableController {
     );
   }
 
+  /** 테이블 삭제 */
   @Delete(":tableId")
   @HttpCode(204)
   @Validate({ params: storeIdAndTableIdParamsSchema })

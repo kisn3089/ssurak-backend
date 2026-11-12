@@ -1,5 +1,5 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiOperation, ApiResponse } from "@nestjs/swagger";
+import { ApiResponse } from "@nestjs/swagger";
 import { PublicOrderWithItemsDto } from "src/dto/response/order.dto";
 import { BoardTableDto } from "src/dto/response/table.dto";
 import { BoardTableSessionDto } from "src/dto/response/session.dto";
@@ -48,14 +48,10 @@ const meta = {
 };
 
 export const DocsOwnerOrderGetBoard = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.getBoard.summary }),
-    ApiResponse({ ...meta.getBoard.ok, type: [BoardTableDto] })
-  );
+  applyDecorators(ApiResponse({ ...meta.getBoard.ok, type: [BoardTableDto] }));
 
 export const DocsOwnerOrderGetListByStore = () =>
   applyDecorators(
-    ApiOperation({ summary: meta.getListByStore.summary }),
     ApiResponse({
       ...meta.getListByStore.ok,
       type: [PublicOrderWithItemsDto],
@@ -64,29 +60,22 @@ export const DocsOwnerOrderGetListByStore = () =>
 
 export const DocsOwnerOrderGetUnique = () =>
   applyDecorators(
-    ApiOperation({ summary: meta.getUnique.summary }),
     ApiResponse({ ...meta.getUnique.ok, type: PublicOrderWithItemsDto }),
     ApiResponse(meta.notFound)
   );
 
 export const DocsOwnerOrderUpdate = () =>
   applyDecorators(
-    ApiOperation({ summary: meta.update.summary }),
     ApiResponse({ ...meta.update.ok, type: PublicOrderWithItemsDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.notFound)
   );
 
 export const DocsOwnerOrderCancel = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.cancel.summary }),
-    ApiResponse(meta.cancel.ok),
-    ApiResponse(meta.notFound)
-  );
+  applyDecorators(ApiResponse(meta.notFound));
 
 export const DocsOwnerOrderGetActiveSession = () =>
   applyDecorators(
-    ApiOperation({ summary: meta.getActiveSession.summary }),
     ApiResponse({
       ...meta.getActiveSession.ok,
       type: [BoardTableSessionDto],
@@ -95,13 +84,11 @@ export const DocsOwnerOrderGetActiveSession = () =>
 
 export const DocsOwnerOrderCreate = () =>
   applyDecorators(
-    ApiOperation({ summary: meta.create.summary }),
     ApiResponse({ ...meta.create.ok, type: PublicOrderWithItemsDto }),
     ApiResponse(meta.badRequest)
   );
 
 export const DocsOwnerOrderGetList = () =>
   applyDecorators(
-    ApiOperation({ summary: meta.getList.summary }),
     ApiResponse({ ...meta.getList.ok, type: [PublicOrderWithItemsDto] })
   );

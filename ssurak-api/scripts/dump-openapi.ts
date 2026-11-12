@@ -16,7 +16,7 @@ async function dump() {
   }
 
   const app = await NestFactory.create(AppModule, { logger: ["error"] });
-  const document = createOpenApiDocument(app);
+  const document = await createOpenApiDocument(app);
   writeFileSync(out, `${JSON.stringify(document, null, 2)}\n`);
 }
 

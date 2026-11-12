@@ -47,6 +47,7 @@ export class OrderItemController {
     private readonly orderEvents: OrderEventsService
   ) {}
 
+  /** 주문 항목 생성 */
   @Post(":orderId/order-items")
   @Authorize(OrderAccessGuard)
   @Validate({
@@ -66,6 +67,7 @@ export class OrderItemController {
     );
   }
 
+  /** 주문 항목 목록 조회 */
   @Get(":orderId/order-items")
   @Authorize(OrderAccessGuard)
   @Validate({ params: orderIdParamsSchema })
@@ -77,6 +79,7 @@ export class OrderItemController {
     return await this.orderItemService.getOrderItemsByOrder(orderId, client.id);
   }
 
+  /** 특정 주문 항목 조회 */
   @Get("order-items/:orderItemId")
   @Authorize(OrderItemAccessGuard)
   @Validate({ params: orderItemIdParamsSchema })
@@ -91,6 +94,7 @@ export class OrderItemController {
     );
   }
 
+  /** 주문 항목 수정 */
   @Patch("order-items/:orderItemId")
   @Authorize(OrderItemAccessGuard)
   @Validate({
@@ -128,6 +132,7 @@ export class OrderItemController {
     return orderItem;
   }
 
+  /** 주문 항목 삭제 */
   @Delete("order-items/:orderItemId")
   @Authorize(OrderItemAccessGuard)
   @Validate({ params: orderItemIdParamsSchema })

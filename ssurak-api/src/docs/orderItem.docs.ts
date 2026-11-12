@@ -1,5 +1,5 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiOperation, ApiResponse } from "@nestjs/swagger";
+import { ApiResponse } from "@nestjs/swagger";
 import { PublicOrderItemDto } from "src/dto/response/order-item";
 
 const meta = {
@@ -29,35 +29,27 @@ const meta = {
 
 export const DocsOrderItemCreate = () =>
   applyDecorators(
-    ApiOperation({ summary: meta.create.summary }),
     ApiResponse({ ...meta.create.ok, type: PublicOrderItemDto }),
     ApiResponse(meta.badRequest)
   );
 
 export const DocsOrderItemGetList = () =>
   applyDecorators(
-    ApiOperation({ summary: meta.getList.summary }),
     ApiResponse({ ...meta.getList.ok, type: [PublicOrderItemDto] })
   );
 
 export const DocsOrderItemGetUnique = () =>
   applyDecorators(
-    ApiOperation({ summary: meta.getUnique.summary }),
     ApiResponse({ ...meta.getUnique.ok, type: PublicOrderItemDto }),
     ApiResponse(meta.notFound)
   );
 
 export const DocsOrderItemUpdate = () =>
   applyDecorators(
-    ApiOperation({ summary: meta.update.summary }),
     ApiResponse({ ...meta.update.ok, type: PublicOrderItemDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.notFound)
   );
 
 export const DocsOrderItemDelete = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.delete.summary }),
-    ApiResponse(meta.delete.ok),
-    ApiResponse(meta.notFound)
-  );
+  applyDecorators(ApiResponse(meta.notFound));

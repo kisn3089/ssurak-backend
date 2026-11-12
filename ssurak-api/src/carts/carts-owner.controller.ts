@@ -15,6 +15,7 @@ import { Validate } from "src/decorators/validate.decorator";
 export class CartOwnerController {
   constructor(private readonly cartService: CartService) {}
 
+  /** 장바구니 조회 (점주) */
   @Get()
   @Validate({ params: storeIdAndSessionTokenSchema })
   @DocsOwnerCartGet()

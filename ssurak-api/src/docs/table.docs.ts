@@ -1,5 +1,5 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiOperation, ApiResponse } from "@nestjs/swagger";
+import { ApiResponse } from "@nestjs/swagger";
 import { PublicTableDto } from "src/dto/response/table.dto";
 
 const meta = {
@@ -29,35 +29,25 @@ const meta = {
 
 export const DocsTableCreate = () =>
   applyDecorators(
-    ApiOperation({ summary: meta.create.summary }),
     ApiResponse({ ...meta.create.ok, type: PublicTableDto }),
     ApiResponse(meta.badRequest)
   );
 
 export const DocsTableGetList = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.getList.summary }),
-    ApiResponse({ ...meta.getList.ok, type: [PublicTableDto] })
-  );
+  applyDecorators(ApiResponse({ ...meta.getList.ok, type: [PublicTableDto] }));
 
 export const DocsTableGetUnique = () =>
   applyDecorators(
-    ApiOperation({ summary: meta.getUnique.summary }),
     ApiResponse({ ...meta.getUnique.ok, type: PublicTableDto }),
     ApiResponse(meta.notFound)
   );
 
 export const DocsTableUpdate = () =>
   applyDecorators(
-    ApiOperation({ summary: meta.update.summary }),
     ApiResponse({ ...meta.update.ok, type: PublicTableDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.notFound)
   );
 
 export const DocsTableDelete = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.delete.summary }),
-    ApiResponse(meta.delete.ok),
-    ApiResponse(meta.notFound)
-  );
+  applyDecorators(ApiResponse(meta.notFound));

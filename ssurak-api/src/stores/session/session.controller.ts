@@ -30,6 +30,7 @@ export type UpdateCustomerTableSessionDto = z.infer<
 export class SessionController {
   constructor(private readonly sessionService: SessionService) {}
 
+  /** 세션 목록 조회 (매장 소유자) */
   @Get(":storeId/sessions")
   @Validate({ params: storeIdParamsSchema })
   @DocsSessionGetList()
@@ -40,6 +41,7 @@ export class SessionController {
     return PublicSessionWithTableDto.schema.array().parse(sessions);
   }
 
+  /** 특정 세션 조회 (매장 소유자) */
   @Get(":storeId/sessions/:sessionId")
   @Validate({ params: storeIdAndSessionIdSchema })
   @DocsSessionGetUnique()
@@ -52,6 +54,7 @@ export class SessionController {
     );
   }
 
+  /** 세션 수정 (만료 연장 등) */
   @Patch(":storeId/sessions/:sessionId")
   @Validate({
     params: storeIdAndSessionIdSchema,

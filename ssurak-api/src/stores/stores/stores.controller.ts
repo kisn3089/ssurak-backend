@@ -40,6 +40,7 @@ import { Authorize } from "src/decorators/auth.decorator";
 export class StoresController {
   constructor(private readonly storeService: StoresService) {}
 
+  /** 매장 생성 */
   @Post()
   @Validate({ body: createStorePayloadSchema })
   @DocsStoreCreate()
@@ -55,6 +56,7 @@ export class StoresController {
     return PublicStoreDto.schema.parse(created);
   }
 
+  /** 매장 목록 조회 */
   @Get()
   @DocsStoreGetList()
   async list(@Client() user: User): Promise<PublicStoreDto[]> {
@@ -62,6 +64,7 @@ export class StoresController {
     return PublicStoreDto.schema.array().parse(stores);
   }
 
+  /** 특정 매장 조회 */
   @Get(":storeId")
   @Authorize(StoreAccessGuard)
   @Validate({ params: storeIdParamsSchema })
@@ -75,6 +78,7 @@ export class StoresController {
     );
   }
 
+  /** 매장 수정 */
   @Patch(":storeId")
   @Authorize(StoreAccessGuard)
   @Validate({
@@ -96,6 +100,7 @@ export class StoresController {
     return PublicStoreDto.schema.parse(updated);
   }
 
+  /** 매장 삭제 */
   @Delete(":storeId")
   @Authorize(StoreAccessGuard)
   @Validate({ params: storeIdParamsSchema })

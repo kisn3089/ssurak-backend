@@ -26,6 +26,7 @@ import { Jwt } from "src/decorators/jwt.decorator";
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  /** 로그인을 수행하여 토큰을 발급 */
   @Post("owner/signin")
   @UseGuards(
     ZodValidation({
@@ -44,6 +45,7 @@ export class AuthController {
     );
   }
 
+  /** 로그인을 수행하여 토큰을 발급 */
   @Post("admin/signin")
   @UseGuards(
     ZodValidation({
@@ -62,6 +64,7 @@ export class AuthController {
     );
   }
 
+  /** 쿠키의 리프레시 토큰으로 액세스 토큰 재발급 */
   @Post("refresh")
   @UseGuards(JwtRefreshAuthGuard)
   @DocsRefreshToken()

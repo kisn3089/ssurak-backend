@@ -44,6 +44,7 @@ import { Validate } from "src/decorators/validate.decorator";
 export class CategoryController {
   constructor(private readonly categoryService: CategoryService) {}
 
+  /** 카테고리 생성 */
   @Post()
   @Validate({
     params: storeIdParamsSchema,
@@ -64,6 +65,7 @@ export class CategoryController {
     return PublicCategoryDto.schema.parse(created);
   }
 
+  /** 카테고리 목록 조회 */
   @Get()
   @Validate({ params: storeIdParamsSchema })
   @DocsCategoryGetList()
@@ -103,6 +105,7 @@ export class CategoryController {
     );
   }
 
+  /** 특정 카테고리 조회 */
   @Get(":categoryId")
   @Validate({ params: storeIdAndCategoryIdParamsSchema })
   @DocsCategoryGetUnique()
@@ -120,6 +123,7 @@ export class CategoryController {
     return PublicCategoryDto.schema.parse(category);
   }
 
+  /** 카테고리 수정 */
   @Patch(":categoryId")
   @Validate({
     params: storeIdAndCategoryIdParamsSchema,
@@ -142,6 +146,7 @@ export class CategoryController {
     return PublicCategoryDto.schema.parse(updated);
   }
 
+  /** 카테고리 삭제 */
   @Delete(":categoryId")
   @HttpCode(204)
   @Validate({ params: storeIdAndCategoryIdParamsSchema })

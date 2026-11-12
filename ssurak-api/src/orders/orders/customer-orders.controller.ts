@@ -46,6 +46,7 @@ export class CustomerOrdersController {
     private readonly orderEvents: OrderEventsService
   ) {}
 
+  /** 주문 생성 */
   @Post()
   @Validate({ body: createCustomerOrderPayloadSchema })
   @DocsCustomerOrderCreate()
@@ -91,6 +92,7 @@ export class CustomerOrdersController {
     return order;
   }
 
+  /** 주문 목록 조회 */
   @Get()
   @DocsCustomerOrderGetList()
   async list(
@@ -99,6 +101,7 @@ export class CustomerOrdersController {
     return await this.orderService.getOrdersBySession(tableSession.id);
   }
 
+  /** 특정 주문 조회 */
   @Get(":orderId")
   @Validate({ params: orderIdParamsSchema })
   @DocsCustomerOrderGetUnique()
@@ -109,6 +112,7 @@ export class CustomerOrdersController {
     return await this.orderService.getOrderForSession(orderId, tableSession.id);
   }
 
+  /** 주문 취소 */
   @Delete(":orderId")
   @Validate({ params: orderIdParamsSchema })
   @DocsCustomerOrderDelete()

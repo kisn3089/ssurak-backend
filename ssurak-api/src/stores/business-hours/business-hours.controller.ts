@@ -99,6 +99,7 @@ export class BusinessHoursController {
     return StoreOpenStateDto.schema.parse(state);
   }
 
+  /** 휴무일 목록 조회 */
   @Get("closures")
   @Validate({
     params: storeIdParamsSchema,
@@ -161,6 +162,7 @@ export class BusinessHoursController {
     return PublicClosureDto.schema.parse(updated);
   }
 
+  /** 휴무일 삭제 */
   @Delete("closures/:closureId")
   @HttpCode(204)
   @Validate({ params: storeIdAndClosureIdParamsSchema })

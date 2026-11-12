@@ -47,12 +47,14 @@ export class CartController {
     private readonly cartEvents: CartEventsService
   ) {}
 
+  /** 장바구니 조회 */
   @Get()
   @DocsCustomerCartGet()
   async getCartList(@Session() session: SessionWithTable): Promise<Cart> {
     return this.cartService.getCart(session.sessionToken);
   }
 
+  /** 장바구니 항목 추가 */
   @Post()
   @Validate({ body: addCartItemPayloadSchema })
   @DocsCustomerCartAddItem()
@@ -84,6 +86,7 @@ export class CartController {
     return { cart, notice };
   }
 
+  /** 장바구니 항목 수정 */
   @Patch(":cartItemId")
   @Validate({
     params: cartItemIdSchema,
@@ -123,6 +126,7 @@ export class CartController {
     return { cart, notice };
   }
 
+  /** 장바구니 항목 삭제 */
   @Delete(":cartItemId")
   @Validate({ params: cartItemIdSchema })
   @DocsCustomerCartRemoveItem()
@@ -152,6 +156,7 @@ export class CartController {
     return { cart, notice };
   }
 
+  /** 장바구니 전체 비우기 */
   @Delete()
   @DocsCustomerCartClear()
   async clearCart(

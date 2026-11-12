@@ -58,6 +58,7 @@ export class MenuController {
     private readonly menuImageService: MenuImageService
   ) {}
 
+  /** 메뉴 생성 */
   @Post()
   @Validate({
     params: storeIdParamsSchema,
@@ -100,6 +101,7 @@ export class MenuController {
       .map((menu) => PublicMenuDto.schema.parse(menu));
   }
 
+  /** 메뉴 목록 조회 */
   @Get()
   @Validate({ params: storeIdParamsSchema })
   @DocsMenuGetList()
@@ -115,10 +117,8 @@ export class MenuController {
     }));
   }
 
-  /**
-   * 순서 리소스 전체 교체. `:menuId` 라우트보다 먼저 선언해야
-   * "reorder"가 메뉴 ID로 잡히지 않는다.
-   */
+  // 순서 리소스 전체 교체. `:menuId` 라우트보다 먼저 선언해야
+  // "reorder"가 메뉴 ID로 잡히지 않는다.
   @Put("reorder")
   @Validate({
     params: storeIdParamsSchema,
@@ -155,6 +155,7 @@ export class MenuController {
       .map((menu) => PublicRestorableMenuDto.schema.parse(menu));
   }
 
+  /** 특정 메뉴 조회 */
   @Get(":menuId")
   @Validate({ params: storeIdAndMenuIdParamsSchema })
   @DocsMenuGetUnique()
@@ -172,6 +173,7 @@ export class MenuController {
     return PublicMenuDto.schema.parse(this.menuImageService.toView(findMenu));
   }
 
+  /** 메뉴 수정 */
   @Patch(":menuId")
   @Validate({
     params: storeIdAndMenuIdParamsSchema,
@@ -211,6 +213,7 @@ export class MenuController {
     return PublicMenuDto.schema.parse(this.menuImageService.toView(restored));
   }
 
+  /** 메뉴 삭제 (소프트 삭제) */
   @Delete(":menuId")
   @HttpCode(204)
   @Validate({ params: storeIdAndMenuIdParamsSchema })

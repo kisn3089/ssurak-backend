@@ -39,6 +39,7 @@ import { Validate } from "src/decorators/validate.decorator";
 export class AdminController {
   constructor(private readonly adminService: AdminService) {}
 
+  /** 새 관리자 생성 */
   @Post()
   @Validate({ body: createAdminPayloadSchema })
   @DocsAdminCreate()
@@ -50,6 +51,7 @@ export class AdminController {
     return PublicAdminDto.schema.parse(createdAdmin);
   }
 
+  /** 관리자 목록 조회 */
   @Get()
   @DocsAdminGetList()
   async getList(@Client() admin: Admin): Promise<PublicAdminDto[]> {
@@ -57,6 +59,7 @@ export class AdminController {
     return PublicAdminDto.schema.array().parse(admins);
   }
 
+  /** 특정 관리자 조회 */
   @Get(":adminId")
   @Validate({ params: adminIdParamsSchema })
   @DocsAdminGetUnique()
@@ -66,6 +69,7 @@ export class AdminController {
     );
   }
 
+  /** 관리자 정보 수정 */
   @Patch(":adminId")
   @Validate({
     params: adminIdParamsSchema,
@@ -83,6 +87,7 @@ export class AdminController {
     return PublicAdminDto.schema.parse(updatedAdmin);
   }
 
+  /** 관리자 삭제 */
   @Delete(":adminId")
   @Validate({ params: adminIdParamsSchema })
   @HttpCode(204)

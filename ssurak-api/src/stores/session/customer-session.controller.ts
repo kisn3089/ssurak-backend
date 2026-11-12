@@ -39,6 +39,7 @@ export class CustomerSessionController {
     private readonly storeOpenState: StoreOpenStateService
   ) {}
 
+  /** 활성화된 세션 조회 또는 생성 후 매장 페이지로 리다이렉트 */
   @Post()
   @Validate({ body: createSessionSchema })
   @DocsSessionFindOrCreate()
@@ -64,6 +65,7 @@ export class CustomerSessionController {
     response.redirect(302, `/stores/${storePublicId}`);
   }
 
+  /** 활성 세션 조회 (고객) */
   @Get("me")
   @TableSessionAuth()
   @DocsSessionGetAlive()
@@ -73,6 +75,7 @@ export class CustomerSessionController {
     return PublicTableSessionDto.schema.parse(tableSession);
   }
 
+  /** 세션 수정 (만료 연장 등) */
   @Patch("me")
   @TableSessionAuth()
   @Validate({ body: updateCustomerSessionPayloadSchema })
@@ -101,6 +104,7 @@ export class CustomerSessionController {
     return PublicTableSessionDto.schema.parse(updatedSession);
   }
 
+  /** 세션의 매장 컨텍스트 조회 */
   @Get("me/store-context")
   @TableSessionAuth()
   @DocsSessionGetStoreContext()

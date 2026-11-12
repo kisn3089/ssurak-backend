@@ -58,11 +58,8 @@ export class OrdersController {
     private readonly orderEvents: OrderEventsService
   ) {}
 
-  // ============================================================
-  // Store Orders
-  // ============================================================
-
-  /** store의 모든 테이블 + 활성 세션의 full 주문을 한 번에 조회 (주문 보드 부트스트랩) */
+  /** 매장 주문 보드 조회 */
+  // store의 모든 테이블 + 활성 세션의 full 주문을 한 번에 조회 (주문 보드 부트스트랩)
   @Get("stores/:storeId/board")
   @Authorize(StoreAccessGuard)
   @Validate({ params: storeIdParamsSchema })
@@ -74,7 +71,7 @@ export class OrdersController {
     return await this.orderService.getOrderBoard(client, storeId);
   }
 
-  /** store에 속한 모든 주문 조회 */
+  /** 매장 전체 주문 목록 조회 */
   @Get("stores/:storeId/orders")
   @Authorize(StoreAccessGuard)
   @Validate({ params: storeIdParamsSchema })
@@ -86,7 +83,7 @@ export class OrdersController {
     return await this.orderService.getOrdersByStore(storeId, client.id);
   }
 
-  /** 특정 주문 조회 */
+  /** 특정 주문 조회 (점주) */
   @Get(":orderId")
   @Authorize(OrderAccessGuard)
   @Validate({ params: orderIdParamsSchema })
@@ -98,7 +95,7 @@ export class OrdersController {
     return await this.orderService.getOrderForOwner(orderId, client.id);
   }
 
-  /** 특정 주문 부분 수정 */
+  /** 주문 수정 (점주) */
   @Patch(":orderId")
   @Authorize(OrderAccessGuard)
   @Validate({
@@ -132,7 +129,7 @@ export class OrdersController {
     return order;
   }
 
-  /** 특정 주문 삭제(소프트) */
+  /** 주문 취소 (점주) */
   @Delete(":orderId")
   @Authorize(OrderAccessGuard)
   @Validate({ params: orderIdParamsSchema })
@@ -161,11 +158,7 @@ export class OrdersController {
     return order;
   }
 
-  // ============================================================
-  // Table Orders
-  // ============================================================
-
-  /** 테이블의 활성 세션(full 주문 포함)을 조회 */
+  /** 테이블 활성 세션 조회 (점주) */
   @Get("tables/:tableId/active-session")
   @Authorize(TableAccessGuard)
   @Validate({ params: tableIdParamsSchema })
@@ -176,7 +169,7 @@ export class OrdersController {
     return await this.orderService.getActiveSessionWithOrders(tableId);
   }
 
-  /** table에 속한 주문 생성 */
+  /** 주문 생성 (점주) */
   @Post("tables/:tableId/orders")
   @Authorize(TableAccessGuard)
   @Validate({
@@ -211,7 +204,7 @@ export class OrdersController {
     return order;
   }
 
-  /** table에 속한 주문 조회 */
+  /** 주문 목록 조회 (점주) */
   @Get("tables/:tableId/orders")
   @Authorize(TableAccessGuard)
   @Validate({ params: tableIdParamsSchema })
