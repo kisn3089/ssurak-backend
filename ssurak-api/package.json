@@ -12,6 +12,7 @@
     "dev": "nodemon",
     "start:debug": "nest start --debug --watch",
     "start:prod": "node --enable-source-maps dist/main.mjs",
+    "docs:dump": "vite-node scripts/dump-openapi.ts --",
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
     "test:watch": "vitest",
