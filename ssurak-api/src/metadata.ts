@@ -184,7 +184,7 @@ export default async () => {
           import("./storage/storage.controller.js"),
           {
             StorageController: {
-              upload: { type: Object },
+              upload: { summary: "이미지 업로드", type: Object },
             },
           },
         ],
