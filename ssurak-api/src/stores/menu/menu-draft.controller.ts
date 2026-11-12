@@ -8,7 +8,6 @@ import {
   Patch,
   Post,
   UploadedFiles,
-  UseGuards,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import type { Owner } from "@ssurak/db";
@@ -37,9 +36,9 @@ import {
   MAX_OCR_FILE_SIZE_MB,
 } from "src/storage/storage.constants";
 import { StoreAccessGuard } from "src/utils/guards/store-access.guard";
-import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import { MenuDraftService } from "./menu-draft.service";
 import { JwtAuth } from "src/decorators/auth.decorator";
+import { Validate } from "src/decorators/validate.decorator";
 
 @ApiTags("Menu")
 @Controller(":storeId/menus/drafts")
@@ -48,7 +47,7 @@ export class MenuDraftController {
   constructor(private readonly menuDraftService: MenuDraftService) {}
 
   @Post()
-  @UseGuards(ZodValidation({ params: storeIdParamsSchema }))
+  @Validate({ params: storeIdParamsSchema })
   @ImageUpload({
     maxFileSizeMb: MAX_OCR_FILE_SIZE_MB,
     maxCount: MAX_OCR_FILE_COUNT,
@@ -77,7 +76,7 @@ export class MenuDraftController {
   }
 
   @Get()
-  @UseGuards(ZodValidation({ params: storeIdParamsSchema }))
+  @Validate({ params: storeIdParamsSchema })
   @DocsMenuDraftGetList()
   async list(
     @Client() client: Owner,
@@ -89,7 +88,7 @@ export class MenuDraftController {
   }
 
   @Get(":draftId")
-  @UseGuards(ZodValidation({ params: storeIdAndDraftIdParamsSchema }))
+  @Validate({ params: storeIdAndDraftIdParamsSchema })
   @DocsMenuDraftGetUnique()
   async unique(
     @Client() client: Owner,
@@ -106,12 +105,10 @@ export class MenuDraftController {
   }
 
   @Patch(":draftId")
-  @UseGuards(
-    ZodValidation({
-      params: storeIdAndDraftIdParamsSchema,
-      body: updateMenuDraftPayloadSchema,
-    })
-  )
+  @Validate({
+    params: storeIdAndDraftIdParamsSchema,
+    body: updateMenuDraftPayloadSchema,
+  })
   @DocsMenuDraftUpdate()
   async updateItems(
     @Client() client: Owner,

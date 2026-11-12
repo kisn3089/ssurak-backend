@@ -1,7 +1,6 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiOperation, ApiParam, ApiResponse } from "@nestjs/swagger";
+import { ApiOperation, ApiResponse } from "@nestjs/swagger";
 import { PublicOrderWithItemsDto } from "src/dto/response/order.dto";
-import { paramsDocs } from "./params.docs";
 
 const meta = {
   create: {
@@ -27,7 +26,6 @@ const meta = {
 export const DocsCustomerOrderCreate = () =>
   applyDecorators(
     ApiOperation({ summary: meta.create.summary }),
-    ApiParam(paramsDocs.sessionToken),
     ApiResponse({ ...meta.create.ok, type: PublicOrderWithItemsDto }),
     ApiResponse(meta.badRequest)
   );
@@ -35,15 +33,12 @@ export const DocsCustomerOrderCreate = () =>
 export const DocsCustomerOrderGetList = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getList.summary }),
-    ApiParam(paramsDocs.sessionToken),
     ApiResponse({ ...meta.getList.ok, type: [PublicOrderWithItemsDto] })
   );
 
 export const DocsCustomerOrderGetUnique = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getUnique.summary }),
-    ApiParam(paramsDocs.sessionToken),
-    ApiParam(paramsDocs.orderId),
     ApiResponse({ ...meta.getUnique.ok, type: PublicOrderWithItemsDto }),
     ApiResponse(meta.notFound)
   );
@@ -51,8 +46,6 @@ export const DocsCustomerOrderGetUnique = () =>
 export const DocsCustomerOrderDelete = () =>
   applyDecorators(
     ApiOperation({ summary: meta.delete.summary }),
-    ApiParam(paramsDocs.sessionToken),
-    ApiParam(paramsDocs.orderId),
     ApiResponse({ ...meta.delete.ok, type: PublicOrderWithItemsDto }),
     ApiResponse(meta.notFound)
   );

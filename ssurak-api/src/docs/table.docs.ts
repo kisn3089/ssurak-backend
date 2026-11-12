@@ -1,7 +1,6 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiOperation, ApiParam, ApiQuery, ApiResponse } from "@nestjs/swagger";
+import { ApiOperation, ApiResponse } from "@nestjs/swagger";
 import { PublicTableDto } from "src/dto/response/table.dto";
-import { paramsDocs } from "./params.docs";
 
 const meta = {
   create: {
@@ -31,7 +30,6 @@ const meta = {
 export const DocsTableCreate = () =>
   applyDecorators(
     ApiOperation({ summary: meta.create.summary }),
-    ApiParam(paramsDocs.storeId),
     ApiResponse({ ...meta.create.ok, type: PublicTableDto }),
     ApiResponse(meta.badRequest)
   );
@@ -39,19 +37,12 @@ export const DocsTableCreate = () =>
 export const DocsTableGetList = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getList.summary }),
-    ApiParam(paramsDocs.storeId),
-    ApiQuery(paramsDocs.query.filter.table),
-    ApiQuery(paramsDocs.query.include.orderItems),
     ApiResponse({ ...meta.getList.ok, type: [PublicTableDto] })
   );
 
 export const DocsTableGetUnique = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getUnique.summary }),
-    ApiParam(paramsDocs.storeId),
-    ApiParam(paramsDocs.tableId),
-    ApiQuery(paramsDocs.query.filter.table),
-    ApiQuery(paramsDocs.query.include.orderItems),
     ApiResponse({ ...meta.getUnique.ok, type: PublicTableDto }),
     ApiResponse(meta.notFound)
   );
@@ -59,8 +50,6 @@ export const DocsTableGetUnique = () =>
 export const DocsTableUpdate = () =>
   applyDecorators(
     ApiOperation({ summary: meta.update.summary }),
-    ApiParam(paramsDocs.storeId),
-    ApiParam(paramsDocs.tableId),
     ApiResponse({ ...meta.update.ok, type: PublicTableDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.notFound)
@@ -69,8 +58,6 @@ export const DocsTableUpdate = () =>
 export const DocsTableDelete = () =>
   applyDecorators(
     ApiOperation({ summary: meta.delete.summary }),
-    ApiParam(paramsDocs.storeId),
-    ApiParam(paramsDocs.tableId),
     ApiResponse(meta.delete.ok),
     ApiResponse(meta.notFound)
   );

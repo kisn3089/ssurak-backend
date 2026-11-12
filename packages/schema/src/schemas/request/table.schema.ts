@@ -50,5 +50,7 @@ const booleanStringSchema = z
 
 export type TableListQuery = z.infer<typeof tableListQuerySchema>;
 export const tableListQuerySchema = z.object({
-  isActive: booleanStringSchema.optional(),
+  isActive: booleanStringSchema
+    .optional()
+    .describe("true면 활성, false면 비활성 테이블만 조회. 생략하면 전체"),
 });

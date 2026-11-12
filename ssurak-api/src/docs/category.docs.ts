@@ -1,7 +1,6 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiOperation, ApiParam, ApiResponse } from "@nestjs/swagger";
+import { ApiOperation, ApiResponse } from "@nestjs/swagger";
 import { PublicCategoryDto } from "src/dto/response/category.dto";
-import { paramsDocs } from "./params.docs";
 
 const meta = {
   create: {
@@ -46,7 +45,6 @@ const meta = {
 export const DocsCategoryCreate = () =>
   applyDecorators(
     ApiOperation({ summary: meta.create.summary }),
-    ApiParam(paramsDocs.storeId),
     ApiResponse({ ...meta.create.ok, type: PublicCategoryDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.duplicatedName)
@@ -55,15 +53,12 @@ export const DocsCategoryCreate = () =>
 export const DocsCategoryGetList = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getList.summary }),
-    ApiParam(paramsDocs.storeId),
     ApiResponse({ ...meta.getList.ok, type: [PublicCategoryDto] })
   );
 
 export const DocsCategoryGetUnique = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getUnique.summary }),
-    ApiParam(paramsDocs.storeId),
-    ApiParam(paramsDocs.categoryId),
     ApiResponse({ ...meta.getUnique.ok, type: PublicCategoryDto }),
     ApiResponse(meta.notFound)
   );
@@ -71,8 +66,6 @@ export const DocsCategoryGetUnique = () =>
 export const DocsCategoryUpdate = () =>
   applyDecorators(
     ApiOperation({ summary: meta.update.summary }),
-    ApiParam(paramsDocs.storeId),
-    ApiParam(paramsDocs.categoryId),
     ApiResponse({ ...meta.update.ok, type: PublicCategoryDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.notFound),
@@ -87,7 +80,6 @@ export const DocsCategoryReorder = () =>
         "매장 카테고리 전체를 원하는 순서로 나열해 보낸다. 부분 목록은 409로 거절되며, " +
         "같은 배열을 여러 번 보내도 결과가 같다(멱등).",
     }),
-    ApiParam(paramsDocs.storeId),
     ApiResponse({ ...meta.reorder.ok, type: [PublicCategoryDto] }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.orderMismatch)
@@ -96,8 +88,6 @@ export const DocsCategoryReorder = () =>
 export const DocsCategoryDelete = () =>
   applyDecorators(
     ApiOperation({ summary: meta.delete.summary }),
-    ApiParam(paramsDocs.storeId),
-    ApiParam(paramsDocs.categoryId),
     ApiResponse(meta.delete.ok),
     ApiResponse(meta.notFound),
     ApiResponse(meta.hasMenus)

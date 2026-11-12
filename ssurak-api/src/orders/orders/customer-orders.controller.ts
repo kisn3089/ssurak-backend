@@ -7,7 +7,6 @@ import {
   Headers,
   Param,
   Delete,
-  UseGuards,
   Res,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
@@ -23,7 +22,6 @@ import {
   createCustomerOrderPayloadSchema,
   orderIdParamsSchema,
 } from "@ssurak/schema";
-import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import { Session } from "src/decorators/session.decorator";
 import {
   DocsCustomerOrderCreate,
@@ -37,6 +35,7 @@ import { responseCookie } from "src/utils/cookies";
 import { OrderEventsService } from "src/realtime/order-events.service";
 import { ORDER_STATUS_MESSAGE_MAP } from "./orders-status-notice-message.const";
 import { TableSessionAuth } from "src/decorators/auth.decorator";
+import { Validate } from "src/decorators/validate.decorator";
 
 @ApiTags("Customer Order")
 @Controller("sessions/orders")
@@ -48,7 +47,7 @@ export class CustomerOrdersController {
   ) {}
 
   @Post()
-  @UseGuards(ZodValidation({ body: createCustomerOrderPayloadSchema }))
+  @Validate({ body: createCustomerOrderPayloadSchema })
   @DocsCustomerOrderCreate()
   async create(
     @Session() session: SessionWithTable,
@@ -101,7 +100,7 @@ export class CustomerOrdersController {
   }
 
   @Get(":orderId")
-  @UseGuards(ZodValidation({ params: orderIdParamsSchema }))
+  @Validate({ params: orderIdParamsSchema })
   @DocsCustomerOrderGetUnique()
   async unique(
     @Session() tableSession: TableSession,
@@ -111,7 +110,7 @@ export class CustomerOrdersController {
   }
 
   @Delete(":orderId")
-  @UseGuards(ZodValidation({ params: orderIdParamsSchema }))
+  @Validate({ params: orderIdParamsSchema })
   @DocsCustomerOrderDelete()
   async delete(
     @Session() tableSession: TableSession,

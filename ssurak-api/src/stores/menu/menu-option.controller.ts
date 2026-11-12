@@ -8,7 +8,6 @@ import {
   Patch,
   Post,
   Put,
-  UseGuards,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import type { Owner } from "@ssurak/db";
@@ -51,10 +50,10 @@ import {
   PublicOptionChoiceDto,
 } from "src/dto/response/menuOption.dto";
 import { StoreAccessGuard } from "src/utils/guards/store-access.guard";
-import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import { MenuOptionChoiceService } from "./menu-option-choice.service";
 import { MenuOptionService } from "./menu-option.service";
 import { JwtAuth } from "src/decorators/auth.decorator";
+import { Validate } from "src/decorators/validate.decorator";
 
 /**
  * 메뉴 옵션·선택지 관리.
@@ -73,7 +72,7 @@ export class MenuOptionController {
   ) {}
 
   @Get("menus/:menuId/options")
-  @UseGuards(ZodValidation({ params: storeIdAndMenuIdParamsSchema }))
+  @Validate({ params: storeIdAndMenuIdParamsSchema })
   @DocsMenuOptionGetList()
   async optionList(
     @Client() client: Owner,
@@ -90,12 +89,10 @@ export class MenuOptionController {
   }
 
   @Post("menus/:menuId/options")
-  @UseGuards(
-    ZodValidation({
-      params: storeIdAndMenuIdParamsSchema,
-      body: createMenuOptionPayloadSchema,
-    })
-  )
+  @Validate({
+    params: storeIdAndMenuIdParamsSchema,
+    body: createMenuOptionPayloadSchema,
+  })
   @DocsMenuOptionCreate()
   async createOption(
     @Client() client: Owner,
@@ -114,12 +111,10 @@ export class MenuOptionController {
   }
 
   @Put("menus/:menuId/options/reorder")
-  @UseGuards(
-    ZodValidation({
-      params: storeIdAndMenuIdParamsSchema,
-      body: reorderMenuOptionsPayloadSchema,
-    })
-  )
+  @Validate({
+    params: storeIdAndMenuIdParamsSchema,
+    body: reorderMenuOptionsPayloadSchema,
+  })
   @DocsMenuOptionReorder()
   async reorderOptions(
     @Client() client: Owner,
@@ -138,7 +133,7 @@ export class MenuOptionController {
   }
 
   @Get("options/:optionId")
-  @UseGuards(ZodValidation({ params: storeIdAndOptionIdParamsSchema }))
+  @Validate({ params: storeIdAndOptionIdParamsSchema })
   @DocsMenuOptionGetUnique()
   async optionUnique(
     @Client() client: Owner,
@@ -155,12 +150,10 @@ export class MenuOptionController {
   }
 
   @Patch("options/:optionId")
-  @UseGuards(
-    ZodValidation({
-      params: storeIdAndOptionIdParamsSchema,
-      body: updateMenuOptionPayloadSchema,
-    })
-  )
+  @Validate({
+    params: storeIdAndOptionIdParamsSchema,
+    body: updateMenuOptionPayloadSchema,
+  })
   @DocsMenuOptionUpdate()
   async updateOption(
     @Client() client: Owner,
@@ -180,7 +173,7 @@ export class MenuOptionController {
 
   @Delete("options/:optionId")
   @HttpCode(204)
-  @UseGuards(ZodValidation({ params: storeIdAndOptionIdParamsSchema }))
+  @Validate({ params: storeIdAndOptionIdParamsSchema })
   @DocsMenuOptionDelete()
   async deleteOption(
     @Client() client: Owner,
@@ -191,7 +184,7 @@ export class MenuOptionController {
   }
 
   @Get("options/:optionId/choices")
-  @UseGuards(ZodValidation({ params: storeIdAndOptionIdParamsSchema }))
+  @Validate({ params: storeIdAndOptionIdParamsSchema })
   @DocsOptionChoiceGetList()
   async choiceList(
     @Client() client: Owner,
@@ -209,12 +202,10 @@ export class MenuOptionController {
 
   /** "reorder"가 선택지 ID로 잡히지 않도록 :choiceId 라우트보다 먼저 선언한다. */
   @Put("options/:optionId/choices/reorder")
-  @UseGuards(
-    ZodValidation({
-      params: storeIdAndOptionIdParamsSchema,
-      body: reorderOptionChoicesPayloadSchema,
-    })
-  )
+  @Validate({
+    params: storeIdAndOptionIdParamsSchema,
+    body: reorderOptionChoicesPayloadSchema,
+  })
   @DocsOptionChoiceReorder()
   async reorderChoices(
     @Client() client: Owner,
@@ -235,12 +226,10 @@ export class MenuOptionController {
   }
 
   @Post("options/:optionId/choices")
-  @UseGuards(
-    ZodValidation({
-      params: storeIdAndOptionIdParamsSchema,
-      body: createOptionChoicePayloadSchema,
-    })
-  )
+  @Validate({
+    params: storeIdAndOptionIdParamsSchema,
+    body: createOptionChoicePayloadSchema,
+  })
   @DocsOptionChoiceCreate()
   async createChoice(
     @Client() client: Owner,
@@ -259,7 +248,7 @@ export class MenuOptionController {
   }
 
   @Get("choices/:choiceId")
-  @UseGuards(ZodValidation({ params: storeIdAndChoiceIdParamsSchema }))
+  @Validate({ params: storeIdAndChoiceIdParamsSchema })
   @DocsOptionChoiceGetUnique()
   async choiceUnique(
     @Client() client: Owner,
@@ -276,12 +265,10 @@ export class MenuOptionController {
   }
 
   @Patch("choices/:choiceId")
-  @UseGuards(
-    ZodValidation({
-      params: storeIdAndChoiceIdParamsSchema,
-      body: updateOptionChoicePayloadSchema,
-    })
-  )
+  @Validate({
+    params: storeIdAndChoiceIdParamsSchema,
+    body: updateOptionChoicePayloadSchema,
+  })
   @DocsOptionChoiceUpdate()
   async updateChoice(
     @Client() client: Owner,
@@ -301,7 +288,7 @@ export class MenuOptionController {
 
   @Delete("choices/:choiceId")
   @HttpCode(204)
-  @UseGuards(ZodValidation({ params: storeIdAndChoiceIdParamsSchema }))
+  @Validate({ params: storeIdAndChoiceIdParamsSchema })
   @DocsOptionChoiceDelete()
   async deleteChoice(
     @Client() client: Owner,

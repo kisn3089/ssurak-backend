@@ -8,11 +8,9 @@ import {
   Patch,
   Post,
   Put,
-  UseGuards,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { CategoryService } from "./category.service";
-import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import {
   createCategoryPayloadSchema,
   reorderCategoriesPayloadSchema,
@@ -38,6 +36,7 @@ import {
   DocsCategoryUpdate,
 } from "src/docs/category.docs";
 import { JwtAuth } from "src/decorators/auth.decorator";
+import { Validate } from "src/decorators/validate.decorator";
 
 @ApiTags("Category")
 @Controller(":storeId/categories")
@@ -46,12 +45,10 @@ export class CategoryController {
   constructor(private readonly categoryService: CategoryService) {}
 
   @Post()
-  @UseGuards(
-    ZodValidation({
-      params: storeIdParamsSchema,
-      body: createCategoryPayloadSchema,
-    })
-  )
+  @Validate({
+    params: storeIdParamsSchema,
+    body: createCategoryPayloadSchema,
+  })
   @DocsCategoryCreate()
   async create(
     @Client() client: Owner,
@@ -68,7 +65,7 @@ export class CategoryController {
   }
 
   @Get()
-  @UseGuards(ZodValidation({ params: storeIdParamsSchema }))
+  @Validate({ params: storeIdParamsSchema })
   @DocsCategoryGetList()
   async list(
     @Client() client: Owner,
@@ -85,12 +82,10 @@ export class CategoryController {
   }
 
   @Put("reorder")
-  @UseGuards(
-    ZodValidation({
-      params: storeIdParamsSchema,
-      body: reorderCategoriesPayloadSchema,
-    })
-  )
+  @Validate({
+    params: storeIdParamsSchema,
+    body: reorderCategoriesPayloadSchema,
+  })
   @DocsCategoryReorder()
   async reorder(
     @Client() client: Owner,
@@ -109,7 +104,7 @@ export class CategoryController {
   }
 
   @Get(":categoryId")
-  @UseGuards(ZodValidation({ params: storeIdAndCategoryIdParamsSchema }))
+  @Validate({ params: storeIdAndCategoryIdParamsSchema })
   @DocsCategoryGetUnique()
   async unique(
     @Client() client: Owner,
@@ -126,12 +121,10 @@ export class CategoryController {
   }
 
   @Patch(":categoryId")
-  @UseGuards(
-    ZodValidation({
-      params: storeIdAndCategoryIdParamsSchema,
-      body: updateCategoryPayloadSchema,
-    })
-  )
+  @Validate({
+    params: storeIdAndCategoryIdParamsSchema,
+    body: updateCategoryPayloadSchema,
+  })
   @DocsCategoryUpdate()
   async partialUpdate(
     @Client() client: Owner,
@@ -151,7 +144,7 @@ export class CategoryController {
 
   @Delete(":categoryId")
   @HttpCode(204)
-  @UseGuards(ZodValidation({ params: storeIdAndCategoryIdParamsSchema }))
+  @Validate({ params: storeIdAndCategoryIdParamsSchema })
   @DocsCategoryDelete()
   async delete(
     @Client() client: Owner,

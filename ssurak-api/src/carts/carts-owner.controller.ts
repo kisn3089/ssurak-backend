@@ -1,13 +1,13 @@
-import { Controller, Get, Param, UseGuards } from "@nestjs/common";
+import { Controller, Get, Param } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { storeIdAndSessionTokenSchema } from "@ssurak/schema";
-import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import { StoreAccessGuard } from "src/utils/guards/store-access.guard";
 import { CartService } from "./carts.service";
 import { SessionAuth } from "src/utils/guards/table-session-auth.guard";
 import { DocsOwnerCartGet } from "src/docs/cart.docs";
 import { Cart } from "@ssurak/db";
 import { JwtAuth } from "src/decorators/auth.decorator";
+import { Validate } from "src/decorators/validate.decorator";
 
 @ApiTags("Owner Cart")
 @Controller(":storeId/sessions/:sessionToken/carts")
@@ -16,7 +16,7 @@ export class CartOwnerController {
   constructor(private readonly cartService: CartService) {}
 
   @Get()
-  @UseGuards(ZodValidation({ params: storeIdAndSessionTokenSchema }))
+  @Validate({ params: storeIdAndSessionTokenSchema })
   @DocsOwnerCartGet()
   async getCartByStore(
     @Param("storeId") storeId: string,

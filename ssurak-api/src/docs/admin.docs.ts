@@ -1,7 +1,6 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiOperation, ApiParam, ApiResponse } from "@nestjs/swagger";
+import { ApiOperation, ApiResponse } from "@nestjs/swagger";
 import { PublicAdminDto } from "src/dto/response/admin.dto";
-import { paramsDocs } from "./params.docs";
 
 const meta = {
   create: {
@@ -44,7 +43,6 @@ export const DocsAdminGetList = () =>
 export const DocsAdminGetUnique = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getUnique.summary }),
-    ApiParam(paramsDocs.adminId),
     ApiResponse({ ...meta.getUnique.ok, type: PublicAdminDto }),
     ApiResponse(meta.notFound)
   );
@@ -52,7 +50,6 @@ export const DocsAdminGetUnique = () =>
 export const DocsAdminUpdate = () =>
   applyDecorators(
     ApiOperation({ summary: meta.update.summary }),
-    ApiParam(paramsDocs.adminId),
     ApiResponse({ ...meta.update.ok, type: PublicAdminDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.notFound)
@@ -61,7 +58,6 @@ export const DocsAdminUpdate = () =>
 export const DocsAdminDelete = () =>
   applyDecorators(
     ApiOperation({ summary: meta.delete.summary }),
-    ApiParam(paramsDocs.adminId),
     ApiResponse(meta.delete.ok),
     ApiResponse(meta.notFound)
   );

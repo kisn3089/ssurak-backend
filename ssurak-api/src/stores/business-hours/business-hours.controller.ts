@@ -9,7 +9,6 @@ import {
   Post,
   Put,
   Query,
-  UseGuards,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import type { Owner } from "@ssurak/db";
@@ -43,9 +42,9 @@ import {
   StoreOpenStateDto,
 } from "src/dto/response/businessHour.dto";
 import { StoreAccessGuard } from "src/utils/guards/store-access.guard";
-import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import { BusinessHoursService } from "./business-hours.service";
 import { JwtAuth } from "src/decorators/auth.decorator";
+import { Validate } from "src/decorators/validate.decorator";
 
 @ApiTags("Store Business Hours")
 @Controller(":storeId")
@@ -54,7 +53,7 @@ export class BusinessHoursController {
   constructor(private readonly businessHoursService: BusinessHoursService) {}
 
   @Get("business-hours")
-  @UseGuards(ZodValidation({ params: storeIdParamsSchema }))
+  @Validate({ params: storeIdParamsSchema })
   @DocsBusinessHoursGet()
   async listHours(
     @Client() client: Owner,
@@ -69,12 +68,10 @@ export class BusinessHoursController {
   }
 
   @Put("business-hours")
-  @UseGuards(
-    ZodValidation({
-      params: storeIdParamsSchema,
-      body: replaceBusinessHoursPayloadSchema,
-    })
-  )
+  @Validate({
+    params: storeIdParamsSchema,
+    body: replaceBusinessHoursPayloadSchema,
+  })
   @DocsBusinessHoursReplace()
   async replaceHours(
     @Client() client: Owner,
@@ -91,7 +88,7 @@ export class BusinessHoursController {
   }
 
   @Get("business-status")
-  @UseGuards(ZodValidation({ params: storeIdParamsSchema }))
+  @Validate({ params: storeIdParamsSchema })
   @DocsBusinessStatusGet()
   async status(
     @Client() client: Owner,
@@ -103,12 +100,10 @@ export class BusinessHoursController {
   }
 
   @Get("closures")
-  @UseGuards(
-    ZodValidation({
-      params: storeIdParamsSchema,
-      query: closureRangeQuerySchema,
-    })
-  )
+  @Validate({
+    params: storeIdParamsSchema,
+    query: closureRangeQuerySchema,
+  })
   @DocsClosureGetList()
   async listClosures(
     @Client() client: Owner,
@@ -125,12 +120,10 @@ export class BusinessHoursController {
   }
 
   @Post("closures")
-  @UseGuards(
-    ZodValidation({
-      params: storeIdParamsSchema,
-      body: createClosurePayloadSchema,
-    })
-  )
+  @Validate({
+    params: storeIdParamsSchema,
+    body: createClosurePayloadSchema,
+  })
   @DocsClosureCreate()
   async createClosure(
     @Client() client: Owner,
@@ -147,12 +140,10 @@ export class BusinessHoursController {
   }
 
   @Patch("closures/:closureId")
-  @UseGuards(
-    ZodValidation({
-      params: storeIdAndClosureIdParamsSchema,
-      body: updateClosurePayloadSchema,
-    })
-  )
+  @Validate({
+    params: storeIdAndClosureIdParamsSchema,
+    body: updateClosurePayloadSchema,
+  })
   @DocsClosureUpdate()
   async partialUpdateClosure(
     @Client() client: Owner,
@@ -172,7 +163,7 @@ export class BusinessHoursController {
 
   @Delete("closures/:closureId")
   @HttpCode(204)
-  @UseGuards(ZodValidation({ params: storeIdAndClosureIdParamsSchema }))
+  @Validate({ params: storeIdAndClosureIdParamsSchema })
   @DocsClosureDelete()
   async deleteClosure(
     @Client() client: Owner,

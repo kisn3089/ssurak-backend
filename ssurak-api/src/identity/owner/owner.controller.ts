@@ -6,7 +6,6 @@ import {
   Patch,
   Param,
   Delete,
-  UseGuards,
   HttpCode,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
@@ -23,7 +22,6 @@ import {
   ownerIdParamsSchema,
   updateOwnerPayloadSchema,
 } from "@ssurak/schema";
-import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import type { Owner } from "@ssurak/db";
 import { PublicOwnerDto } from "src/dto/response/owner.dto";
 import { Client } from "src/decorators/client.decorator";
@@ -34,6 +32,8 @@ import {
 import { OwnerAccessGuard } from "src/utils/guards/owner-access.guard";
 import { AdminRoleGuard } from "src/utils/guards/admin-role.guard";
 import { JwtAuth } from "src/decorators/auth.decorator";
+import { Validate } from "src/decorators/validate.decorator";
+import { Authorize } from "src/decorators/auth.decorator";
 
 @ApiTags("Owner")
 @Controller("owners")
@@ -43,7 +43,8 @@ export class OwnerController {
 
   /** 점주 계정은 admin이 발급한다 — 공개 가입 경로는 없다. */
   @Post()
-  @UseGuards(AdminRoleGuard, ZodValidation({ body: createOwnerPayloadSchema }))
+  @Authorize(AdminRoleGuard)
+  @Validate({ body: createOwnerPayloadSchema })
   @DocsOwnerCreate()
   async create(
     @Body() createOwnerPayload: CreateOwnerPayloadDto
@@ -61,7 +62,8 @@ export class OwnerController {
   }
 
   @Get(":ownerId")
-  @UseGuards(OwnerAccessGuard, ZodValidation({ params: ownerIdParamsSchema }))
+  @Authorize(OwnerAccessGuard)
+  @Validate({ params: ownerIdParamsSchema })
   @DocsOwnerGetUnique()
   async unique(@Param("ownerId") ownerId: string): Promise<PublicOwnerDto> {
     return PublicOwnerDto.schema.parse(
@@ -70,13 +72,11 @@ export class OwnerController {
   }
 
   @Patch(":ownerId")
-  @UseGuards(
-    OwnerAccessGuard,
-    ZodValidation({
-      params: ownerIdParamsSchema,
-      body: updateOwnerPayloadSchema,
-    })
-  )
+  @Authorize(OwnerAccessGuard)
+  @Validate({
+    params: ownerIdParamsSchema,
+    body: updateOwnerPayloadSchema,
+  })
   @DocsOwnerUpdate()
   async partialUpdate(
     @Param("ownerId") ownerId: string,
@@ -89,7 +89,8 @@ export class OwnerController {
 
   @Delete(":ownerId")
   @HttpCode(204)
-  @UseGuards(OwnerAccessGuard, ZodValidation({ params: ownerIdParamsSchema }))
+  @Authorize(OwnerAccessGuard)
+  @Validate({ params: ownerIdParamsSchema })
   @DocsOwnerDelete()
   async delete(@Param("ownerId") ownerId: string): Promise<void> {
     await this.ownerService.deleteOwner(ownerId);

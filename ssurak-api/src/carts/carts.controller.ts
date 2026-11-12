@@ -7,7 +7,6 @@ import {
   Param,
   Patch,
   Post,
-  UseGuards,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import type {
@@ -22,7 +21,6 @@ import {
   cartItemIdSchema,
   updateCartItemPayloadSchema,
 } from "@ssurak/schema";
-import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import { Session } from "src/decorators/session.decorator";
 import { CartService } from "./carts.service";
 import {
@@ -38,6 +36,7 @@ import {
 } from "src/docs/cart.docs";
 import { CartEventsService } from "src/realtime/cart-events.service";
 import { TableSessionAuth } from "src/decorators/auth.decorator";
+import { Validate } from "src/decorators/validate.decorator";
 
 @ApiTags("Customer Cart")
 @Controller("sessions/carts")
@@ -55,7 +54,7 @@ export class CartController {
   }
 
   @Post()
-  @UseGuards(ZodValidation({ body: addCartItemPayloadSchema }))
+  @Validate({ body: addCartItemPayloadSchema })
   @DocsCustomerCartAddItem()
   async addItem(
     @Session() session: SessionWithTable,
@@ -86,12 +85,10 @@ export class CartController {
   }
 
   @Patch(":cartItemId")
-  @UseGuards(
-    ZodValidation({
-      params: cartItemIdSchema,
-      body: updateCartItemPayloadSchema,
-    })
-  )
+  @Validate({
+    params: cartItemIdSchema,
+    body: updateCartItemPayloadSchema,
+  })
   @DocsCustomerCartUpdateItem()
   async updateItem(
     @Session() session: SessionWithTable,
@@ -127,7 +124,7 @@ export class CartController {
   }
 
   @Delete(":cartItemId")
-  @UseGuards(ZodValidation({ params: cartItemIdSchema }))
+  @Validate({ params: cartItemIdSchema })
   @DocsCustomerCartRemoveItem()
   async removeItem(
     @Session() session: SessionWithTable,

@@ -14,7 +14,7 @@ import {
 import { ZodError, ZodSchema } from "zod";
 import { koreanZodErrorMap } from "./zod-korean-error-map";
 
-interface Schemas {
+export interface Schemas {
   body?: ZodSchema;
   params?: ZodSchema;
   query?: ZodSchema;

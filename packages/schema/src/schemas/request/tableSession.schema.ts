@@ -4,7 +4,7 @@ import { commonSchema } from "./common.schema";
 import { storeIdParamsSchema } from "./store.schema";
 
 // 32 bytes base64url encoding = 43 characters
-export const sessionTokenSchema = z.string().length(43);
+export const sessionTokenSchema = z.string().length(43).describe("세션 토큰");
 export const sessionTokenParamsSchema = z
   .object({
     sessionToken: sessionTokenSchema,

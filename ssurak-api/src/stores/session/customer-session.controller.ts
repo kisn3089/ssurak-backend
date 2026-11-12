@@ -1,13 +1,5 @@
 import type { Response } from "express";
-import {
-  Controller,
-  Get,
-  UseGuards,
-  Body,
-  Patch,
-  Post,
-  Res,
-} from "@nestjs/common";
+import { Controller, Get, Body, Patch, Post, Res } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import {
   DocsSessionFindOrCreate,
@@ -19,7 +11,6 @@ import {
   updateCustomerSessionPayloadSchema,
   createSessionSchema,
 } from "@ssurak/schema";
-import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import { COOKIE_TABLE, type TableSession } from "@ssurak/db";
 import type { z } from "zod";
 import { SessionService } from "./session.service";
@@ -33,6 +24,7 @@ import { responseCookie } from "src/utils/cookies";
 import { MenuImageService } from "src/common/image/menu-image.service";
 import { StoreOpenStateService } from "src/common/business-hours";
 import { TableSessionAuth } from "src/decorators/auth.decorator";
+import { Validate } from "src/decorators/validate.decorator";
 
 export type UpdateCustomerTableSessionDto = z.infer<
   typeof updateCustomerSessionPayloadSchema
@@ -48,7 +40,7 @@ export class CustomerSessionController {
   ) {}
 
   @Post()
-  @UseGuards(ZodValidation({ body: createSessionSchema }))
+  @Validate({ body: createSessionSchema })
   @DocsSessionFindOrCreate()
   async findActivatedSessionOrCreate(
     @Body() createSessionPayload: CreateSessionPayloadDto,
@@ -83,7 +75,7 @@ export class CustomerSessionController {
 
   @Patch("me")
   @TableSessionAuth()
-  @UseGuards(ZodValidation({ body: updateCustomerSessionPayloadSchema }))
+  @Validate({ body: updateCustomerSessionPayloadSchema })
   @DocsSessionUpdateByCustomer()
   async partialUpdateByCustomer(
     @Session() tableSession: TableSession,

@@ -1,7 +1,6 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiOperation, ApiParam, ApiResponse } from "@nestjs/swagger";
+import { ApiOperation, ApiResponse } from "@nestjs/swagger";
 import { PublicOwnerDto } from "src/dto/response/owner.dto";
-import { paramsDocs } from "./params.docs";
 
 const meta = {
   create: {
@@ -51,7 +50,6 @@ export const DocsOwnerGetList = () =>
 export const DocsOwnerGetUnique = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getUnique.summary }),
-    ApiParam(paramsDocs.ownerId),
     ApiResponse({ ...meta.getUnique.ok, type: PublicOwnerDto }),
     ApiResponse(meta.notFound)
   );
@@ -59,7 +57,6 @@ export const DocsOwnerGetUnique = () =>
 export const DocsOwnerUpdate = () =>
   applyDecorators(
     ApiOperation({ summary: meta.update.summary }),
-    ApiParam(paramsDocs.ownerId),
     ApiResponse({ ...meta.update.ok, type: PublicOwnerDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.notFound)
@@ -68,7 +65,6 @@ export const DocsOwnerUpdate = () =>
 export const DocsOwnerDelete = () =>
   applyDecorators(
     ApiOperation({ summary: meta.delete.summary }),
-    ApiParam(paramsDocs.ownerId),
     ApiResponse(meta.delete.ok),
     ApiResponse(meta.notFound)
   );

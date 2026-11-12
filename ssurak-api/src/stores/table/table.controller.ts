@@ -6,7 +6,6 @@ import {
   Get,
   Patch,
   Delete,
-  UseGuards,
   Query,
   HttpCode,
 } from "@nestjs/common";
@@ -27,7 +26,6 @@ import {
   tableListQuerySchema,
   updateTablePayloadSchema,
 } from "@ssurak/schema";
-import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import type { PublicTable } from "@ssurak/db";
 import {
   CreateTablePayloadDto,
@@ -35,6 +33,7 @@ import {
 } from "src/dto/request/table.dto";
 import { StoreAccessGuard } from "src/utils/guards/store-access.guard";
 import { JwtAuth } from "src/decorators/auth.decorator";
+import { Validate } from "src/decorators/validate.decorator";
 
 @ApiTags("Table")
 @Controller(":storeId/tables")
@@ -43,12 +42,10 @@ export class TableController {
   constructor(private readonly tableService: TableService) {}
 
   @Post()
-  @UseGuards(
-    ZodValidation({
-      params: storeIdParamsSchema,
-      body: createTablePayloadSchema,
-    })
-  )
+  @Validate({
+    params: storeIdParamsSchema,
+    body: createTablePayloadSchema,
+  })
   @DocsTableCreate()
   async create(
     @Param("storeId") storeId: string,
@@ -58,9 +55,7 @@ export class TableController {
   }
 
   @Get()
-  @UseGuards(
-    ZodValidation({ params: storeIdParamsSchema, query: tableListQuerySchema })
-  )
+  @Validate({ params: storeIdParamsSchema, query: tableListQuerySchema })
   @DocsTableGetList()
   async list(
     @Param("storeId") storeId: string,
@@ -70,7 +65,7 @@ export class TableController {
   }
 
   @Get(":tableId")
-  @UseGuards(ZodValidation({ params: storeIdAndTableIdParamsSchema }))
+  @Validate({ params: storeIdAndTableIdParamsSchema })
   @DocsTableGetUnique()
   async unique(
     @Param("storeId") storeId: string,
@@ -80,12 +75,10 @@ export class TableController {
   }
 
   @Patch(":tableId")
-  @UseGuards(
-    ZodValidation({
-      params: storeIdAndTableIdParamsSchema,
-      body: updateTablePayloadSchema,
-    })
-  )
+  @Validate({
+    params: storeIdAndTableIdParamsSchema,
+    body: updateTablePayloadSchema,
+  })
   @DocsTableUpdate()
   async partialUpdate(
     @Param("storeId") storeId: string,
@@ -100,7 +93,7 @@ export class TableController {
 
   @Delete(":tableId")
   @HttpCode(204)
-  @UseGuards(ZodValidation({ params: storeIdAndTableIdParamsSchema }))
+  @Validate({ params: storeIdAndTableIdParamsSchema })
   @DocsTableDelete()
   async delete(
     @Param("storeId") storeId: string,

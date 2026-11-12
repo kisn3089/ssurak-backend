@@ -1,11 +1,10 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiOperation, ApiParam, ApiQuery, ApiResponse } from "@nestjs/swagger";
+import { ApiOperation, ApiResponse } from "@nestjs/swagger";
 import {
   PublicTableSessionDto,
   TableWithStoreContextDto,
 } from "src/dto/response/table.dto";
 import { PublicSessionWithTableDto } from "src/dto/response/session.dto";
-import { paramsDocs } from "./params.docs";
 
 const meta = {
   findOrCreate: {
@@ -51,18 +50,12 @@ const meta = {
 export const DocsSessionGetList = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getList.summary }),
-    ApiParam(paramsDocs.storeId),
-    ApiQuery(paramsDocs.query.filter.session),
-    ApiQuery(paramsDocs.query.include.orderItems),
     ApiResponse({ ...meta.getList.ok, type: [PublicSessionWithTableDto] })
   );
 
 export const DocsSessionGetUnique = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getUnique.summary }),
-    ApiParam(paramsDocs.storeId),
-    ApiParam(paramsDocs.sessionId),
-    ApiQuery(paramsDocs.query.include.orderItems),
     ApiResponse({ ...meta.getUnique.ok, type: PublicSessionWithTableDto }),
     ApiResponse(meta.notFound)
   );
@@ -70,8 +63,6 @@ export const DocsSessionGetUnique = () =>
 export const DocsSessionUpdate = () =>
   applyDecorators(
     ApiOperation({ summary: meta.update.summary }),
-    ApiParam(paramsDocs.storeId),
-    ApiParam(paramsDocs.sessionId),
     ApiResponse({ ...meta.update.ok, type: PublicTableSessionDto })
   );
 
@@ -84,20 +75,17 @@ export const DocsSessionFindOrCreate = () =>
 export const DocsSessionGetAlive = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getAliveSession.summary }),
-    ApiParam(paramsDocs.sessionToken),
     ApiResponse({ ...meta.getAliveSession.ok, type: PublicTableSessionDto })
   );
 
 export const DocsSessionUpdateByCustomer = () =>
   applyDecorators(
     ApiOperation({ summary: meta.update.summary }),
-    ApiParam(paramsDocs.sessionToken),
     ApiResponse({ ...meta.update.ok, type: PublicTableSessionDto })
   );
 
 export const DocsSessionGetStoreContext = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getStoreContext.summary }),
-    ApiParam(paramsDocs.sessionToken),
     ApiResponse({ ...meta.getStoreContext.ok, type: TableWithStoreContextDto })
   );

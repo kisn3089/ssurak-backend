@@ -10,7 +10,8 @@ const cuid2 = (modelName: ModelName | "QRCode" | "CartItem") => {
     .string()
     .min(24, invalidMessage)
     .max(32, invalidMessage)
-    .regex(/^[a-z0-9]+$/, invalidMessage);
+    .regex(/^[a-z0-9]+$/, invalidMessage)
+    .describe(`${IDENTIFIER_LABEL[modelName]} 고유 ID`);
 };
 
 export const PRICE_MAX = 10_000_000;

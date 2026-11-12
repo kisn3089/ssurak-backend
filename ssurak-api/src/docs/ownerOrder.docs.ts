@@ -1,9 +1,8 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiOperation, ApiParam, ApiResponse } from "@nestjs/swagger";
+import { ApiOperation, ApiResponse } from "@nestjs/swagger";
 import { PublicOrderWithItemsDto } from "src/dto/response/order.dto";
 import { BoardTableDto } from "src/dto/response/table.dto";
 import { BoardTableSessionDto } from "src/dto/response/session.dto";
-import { paramsDocs } from "./params.docs";
 
 const meta = {
   create: {
@@ -51,14 +50,12 @@ const meta = {
 export const DocsOwnerOrderGetBoard = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getBoard.summary }),
-    ApiParam(paramsDocs.storeId),
     ApiResponse({ ...meta.getBoard.ok, type: [BoardTableDto] })
   );
 
 export const DocsOwnerOrderGetListByStore = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getListByStore.summary }),
-    ApiParam(paramsDocs.storeId),
     ApiResponse({
       ...meta.getListByStore.ok,
       type: [PublicOrderWithItemsDto],
@@ -68,7 +65,6 @@ export const DocsOwnerOrderGetListByStore = () =>
 export const DocsOwnerOrderGetUnique = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getUnique.summary }),
-    ApiParam(paramsDocs.orderId),
     ApiResponse({ ...meta.getUnique.ok, type: PublicOrderWithItemsDto }),
     ApiResponse(meta.notFound)
   );
@@ -76,7 +72,6 @@ export const DocsOwnerOrderGetUnique = () =>
 export const DocsOwnerOrderUpdate = () =>
   applyDecorators(
     ApiOperation({ summary: meta.update.summary }),
-    ApiParam(paramsDocs.orderId),
     ApiResponse({ ...meta.update.ok, type: PublicOrderWithItemsDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.notFound)
@@ -85,7 +80,6 @@ export const DocsOwnerOrderUpdate = () =>
 export const DocsOwnerOrderCancel = () =>
   applyDecorators(
     ApiOperation({ summary: meta.cancel.summary }),
-    ApiParam(paramsDocs.orderId),
     ApiResponse(meta.cancel.ok),
     ApiResponse(meta.notFound)
   );
@@ -93,7 +87,6 @@ export const DocsOwnerOrderCancel = () =>
 export const DocsOwnerOrderGetActiveSession = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getActiveSession.summary }),
-    ApiParam(paramsDocs.tableId),
     ApiResponse({
       ...meta.getActiveSession.ok,
       type: [BoardTableSessionDto],
@@ -103,7 +96,6 @@ export const DocsOwnerOrderGetActiveSession = () =>
 export const DocsOwnerOrderCreate = () =>
   applyDecorators(
     ApiOperation({ summary: meta.create.summary }),
-    ApiParam(paramsDocs.tableId),
     ApiResponse({ ...meta.create.ok, type: PublicOrderWithItemsDto }),
     ApiResponse(meta.badRequest)
   );
@@ -111,6 +103,5 @@ export const DocsOwnerOrderCreate = () =>
 export const DocsOwnerOrderGetList = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getList.summary }),
-    ApiParam(paramsDocs.tableId),
     ApiResponse({ ...meta.getList.ok, type: [PublicOrderWithItemsDto] })
   );

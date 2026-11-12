@@ -1,11 +1,10 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiOperation, ApiParam, ApiQuery, ApiResponse } from "@nestjs/swagger";
+import { ApiOperation, ApiResponse } from "@nestjs/swagger";
 import {
   PublicBusinessHourDto,
   PublicClosureDto,
   StoreOpenStateDto,
 } from "src/dto/response/businessHour.dto";
-import { paramsDocs } from "./params.docs";
 
 const meta = {
   getHours: {
@@ -41,19 +40,6 @@ const meta = {
   conflict: { status: 409, description: "이미 등록된 날짜" },
 };
 
-const rangeQuery = {
-  from: {
-    name: "from",
-    required: false,
-    description: "조회 시작일 (YYYY-MM-DD). 생략하면 오늘 영업일",
-  },
-  to: {
-    name: "to",
-    required: false,
-    description: "조회 종료일 (YYYY-MM-DD). 생략하면 시작일 + 90일",
-  },
-};
-
 export const DocsBusinessHoursGet = () =>
   applyDecorators(
     ApiOperation({
@@ -61,7 +47,6 @@ export const DocsBusinessHoursGet = () =>
       description:
         "행이 하나도 없으면 영업시간 미설정 상태이며, 이 매장은 항상 영업으로 판정된다.",
     }),
-    ApiParam(paramsDocs.storeId),
     ApiResponse({ ...meta.getHours.ok, type: [PublicBusinessHourDto] }),
     ApiResponse(meta.notFound)
   );
@@ -73,7 +58,6 @@ export const DocsBusinessHoursReplace = () =>
       description:
         "보내지 않은 요일은 삭제된다. 빈 배열을 보내면 영업시간 미설정 상태로 돌아간다.",
     }),
-    ApiParam(paramsDocs.storeId),
     ApiResponse({ ...meta.replaceHours.ok, type: [PublicBusinessHourDto] }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.notFound)
@@ -82,9 +66,6 @@ export const DocsBusinessHoursReplace = () =>
 export const DocsClosureGetList = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getClosures.summary }),
-    ApiParam(paramsDocs.storeId),
-    ApiQuery(rangeQuery.from),
-    ApiQuery(rangeQuery.to),
     ApiResponse({ ...meta.getClosures.ok, type: [PublicClosureDto] }),
     ApiResponse(meta.notFound)
   );
@@ -96,7 +77,6 @@ export const DocsClosureCreate = () =>
       description:
         "openMinute·closeMinute을 함께 보내면 종일 휴무가 아니라 그날만 적용되는 특별 영업시간이 된다.",
     }),
-    ApiParam(paramsDocs.storeId),
     ApiResponse({ ...meta.createClosure.ok, type: PublicClosureDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.notFound),
@@ -109,8 +89,6 @@ export const DocsClosureUpdate = () =>
       summary: meta.updateClosure.summary,
       description: "날짜는 바꿀 수 없다. 옮기려면 삭제 후 다시 등록한다.",
     }),
-    ApiParam(paramsDocs.storeId),
-    ApiParam(paramsDocs.closureId),
     ApiResponse({ ...meta.updateClosure.ok, type: PublicClosureDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.notFound)
@@ -119,8 +97,6 @@ export const DocsClosureUpdate = () =>
 export const DocsClosureDelete = () =>
   applyDecorators(
     ApiOperation({ summary: meta.deleteClosure.summary }),
-    ApiParam(paramsDocs.storeId),
-    ApiParam(paramsDocs.closureId),
     ApiResponse(meta.deleteClosure.ok),
     ApiResponse(meta.notFound)
   );
@@ -132,7 +108,6 @@ export const DocsBusinessStatusGet = () =>
       description:
         "수동 차단 → 임시 휴무일 → 정기 휴무 요일 → 영업 구간 → 브레이크타임 순으로 판정한다.",
     }),
-    ApiParam(paramsDocs.storeId),
     ApiResponse({ ...meta.getStatus.ok, type: StoreOpenStateDto }),
     ApiResponse(meta.notFound)
   );

@@ -7,7 +7,6 @@ import {
   Param,
   Patch,
   Post,
-  UseGuards,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { StoresService } from "./stores.service";
@@ -31,8 +30,9 @@ import {
   DocsStoreUpdate,
 } from "src/docs/store.docs";
 import { StoreAccessGuard } from "src/utils/guards/store-access.guard";
-import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import { JwtAuth } from "src/decorators/auth.decorator";
+import { Validate } from "src/decorators/validate.decorator";
+import { Authorize } from "src/decorators/auth.decorator";
 
 @ApiTags("Store")
 @Controller()
@@ -41,7 +41,7 @@ export class StoresController {
   constructor(private readonly storeService: StoresService) {}
 
   @Post()
-  @UseGuards(ZodValidation({ body: createStorePayloadSchema }))
+  @Validate({ body: createStorePayloadSchema })
   @DocsStoreCreate()
   async create(
     @Client() client: Owner,
@@ -63,7 +63,8 @@ export class StoresController {
   }
 
   @Get(":storeId")
-  @UseGuards(StoreAccessGuard)
+  @Authorize(StoreAccessGuard)
+  @Validate({ params: storeIdParamsSchema })
   @DocsStoreGetUnique()
   async unique(
     @Client() user: User,
@@ -75,13 +76,11 @@ export class StoresController {
   }
 
   @Patch(":storeId")
-  @UseGuards(
-    StoreAccessGuard,
-    ZodValidation({
-      params: storeIdParamsSchema,
-      body: updateStorePayloadSchema,
-    })
-  )
+  @Authorize(StoreAccessGuard)
+  @Validate({
+    params: storeIdParamsSchema,
+    body: updateStorePayloadSchema,
+  })
   @DocsStoreUpdate()
   async partialUpdate(
     @Client() user: User,
@@ -98,7 +97,8 @@ export class StoresController {
   }
 
   @Delete(":storeId")
-  @UseGuards(StoreAccessGuard)
+  @Authorize(StoreAccessGuard)
+  @Validate({ params: storeIdParamsSchema })
   @DocsStoreDelete()
   delete(): void {
     throw new NotImplementedException("아직 지원하지 않는 기능입니다.");

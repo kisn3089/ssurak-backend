@@ -1,11 +1,10 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiOperation, ApiParam, ApiResponse } from "@nestjs/swagger";
+import { ApiOperation, ApiResponse } from "@nestjs/swagger";
 import {
   CartDataDto,
   CartWithNoticeDto,
   CartWithOptionalNoticeDto,
 } from "src/dto/response/cart.dto";
-import { paramsDocs } from "./params.docs";
 
 const meta = {
   getCartByStore: {
@@ -47,7 +46,6 @@ const meta = {
 export const DocsCustomerCartGet = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getCartByStore.summary }),
-    ApiParam(paramsDocs.sessionToken),
     ApiResponse({ ...meta.getCartByStore.ok, type: CartDataDto }),
     ApiResponse(meta.notFound)
   );
@@ -55,7 +53,6 @@ export const DocsCustomerCartGet = () =>
 export const DocsCustomerCartAddItem = () =>
   applyDecorators(
     ApiOperation({ summary: meta.addItem.summary }),
-    ApiParam(paramsDocs.sessionToken),
     ApiResponse({ ...meta.addItem.ok, type: CartWithNoticeDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.serviceUnavailable)
@@ -64,8 +61,6 @@ export const DocsCustomerCartAddItem = () =>
 export const DocsCustomerCartUpdateItem = () =>
   applyDecorators(
     ApiOperation({ summary: meta.updateItem.summary }),
-    ApiParam(paramsDocs.sessionToken),
-    ApiParam({ name: "cartItemId", description: "장바구니 항목 고유 ID" }),
     ApiResponse({ ...meta.updateItem.ok, type: CartWithOptionalNoticeDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.notFound),
@@ -75,8 +70,6 @@ export const DocsCustomerCartUpdateItem = () =>
 export const DocsCustomerCartRemoveItem = () =>
   applyDecorators(
     ApiOperation({ summary: meta.removeItem.summary }),
-    ApiParam(paramsDocs.sessionToken),
-    ApiParam({ name: "cartItemId", description: "장바구니 항목 고유 ID" }),
     ApiResponse({ ...meta.removeItem.ok, type: CartWithNoticeDto }),
     ApiResponse(meta.notFound),
     ApiResponse(meta.serviceUnavailable)
@@ -85,7 +78,6 @@ export const DocsCustomerCartRemoveItem = () =>
 export const DocsCustomerCartClear = () =>
   applyDecorators(
     ApiOperation({ summary: meta.clearCart.summary }),
-    ApiParam(paramsDocs.sessionToken),
     ApiResponse(meta.clearCart.ok)
   );
 
@@ -96,8 +88,6 @@ export const DocsCustomerCartClear = () =>
 export const DocsOwnerCartGet = () =>
   applyDecorators(
     ApiOperation({ summary: meta.getCartByOwner.summary }),
-    ApiParam(paramsDocs.storeId),
-    ApiParam(paramsDocs.sessionToken),
     ApiResponse({ ...meta.getCartByOwner.ok, type: CartDataDto }),
     ApiResponse(meta.notFound)
   );

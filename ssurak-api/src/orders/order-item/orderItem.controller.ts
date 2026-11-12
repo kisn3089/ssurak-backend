@@ -8,11 +8,9 @@ import {
   Param,
   Patch,
   Post,
-  UseGuards,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { OrderItemService } from "./orderItem.service";
-import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import {
   createOrderItemPayloadSchema,
   orderIdParamsSchema,
@@ -37,6 +35,8 @@ import { Client } from "src/decorators/client.decorator";
 import type { Owner } from "@ssurak/db";
 import { OrderEventsService } from "src/realtime/order-events.service";
 import { JwtAuth } from "src/decorators/auth.decorator";
+import { Validate } from "src/decorators/validate.decorator";
+import { Authorize } from "src/decorators/auth.decorator";
 
 @ApiTags("Order Item")
 @Controller()
@@ -48,13 +48,11 @@ export class OrderItemController {
   ) {}
 
   @Post(":orderId/order-items")
-  @UseGuards(
-    OrderAccessGuard,
-    ZodValidation({
-      params: orderIdParamsSchema,
-      body: createOrderItemPayloadSchema,
-    })
-  )
+  @Authorize(OrderAccessGuard)
+  @Validate({
+    params: orderIdParamsSchema,
+    body: createOrderItemPayloadSchema,
+  })
   @DocsOrderItemCreate()
   async create(
     @Client() client: Owner,
@@ -69,7 +67,8 @@ export class OrderItemController {
   }
 
   @Get(":orderId/order-items")
-  @UseGuards(OrderAccessGuard, ZodValidation({ params: orderIdParamsSchema }))
+  @Authorize(OrderAccessGuard)
+  @Validate({ params: orderIdParamsSchema })
   @DocsOrderItemGetList()
   async list(
     @Client() client: Owner,
@@ -79,10 +78,8 @@ export class OrderItemController {
   }
 
   @Get("order-items/:orderItemId")
-  @UseGuards(
-    OrderItemAccessGuard,
-    ZodValidation({ params: orderItemIdParamsSchema })
-  )
+  @Authorize(OrderItemAccessGuard)
+  @Validate({ params: orderItemIdParamsSchema })
   @DocsOrderItemGetUnique()
   async getUnique(
     @Client() client: Owner,
@@ -95,13 +92,11 @@ export class OrderItemController {
   }
 
   @Patch("order-items/:orderItemId")
-  @UseGuards(
-    OrderItemAccessGuard,
-    ZodValidation({
-      params: orderItemIdParamsSchema,
-      body: updateOrderItemPayloadSchema,
-    })
-  )
+  @Authorize(OrderItemAccessGuard)
+  @Validate({
+    params: orderItemIdParamsSchema,
+    body: updateOrderItemPayloadSchema,
+  })
   @DocsOrderItemUpdate()
   async partialUpdate(
     @Client() client: Owner,
@@ -134,10 +129,8 @@ export class OrderItemController {
   }
 
   @Delete("order-items/:orderItemId")
-  @UseGuards(
-    OrderItemAccessGuard,
-    ZodValidation({ params: orderItemIdParamsSchema })
-  )
+  @Authorize(OrderItemAccessGuard)
+  @Validate({ params: orderItemIdParamsSchema })
   @HttpCode(204)
   @DocsOrderItemDelete()
   async delete(

@@ -1,4 +1,4 @@
-import { Controller, Param, Get, UseGuards, Body, Patch } from "@nestjs/common";
+import { Controller, Param, Get, Body, Patch } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import {
   DocsSessionGetList,
@@ -11,13 +11,13 @@ import {
   storeIdAndSessionIdSchema,
   updateCustomerSessionPayloadSchema,
 } from "@ssurak/schema";
-import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import type { z } from "zod";
 import { SessionService } from "./session.service";
 import { PublicSessionWithTableDto } from "src/dto/response/session.dto";
 import { PublicTableSessionDto } from "src/dto/response/table.dto";
 import { StoreAccessGuard } from "src/utils/guards/store-access.guard";
 import { JwtAuth } from "src/decorators/auth.decorator";
+import { Validate } from "src/decorators/validate.decorator";
 
 export type UpdateTableSessionDto = z.infer<typeof updateSessionPayloadSchema>;
 export type UpdateCustomerTableSessionDto = z.infer<
@@ -31,7 +31,7 @@ export class SessionController {
   constructor(private readonly sessionService: SessionService) {}
 
   @Get(":storeId/sessions")
-  @UseGuards(ZodValidation({ params: storeIdParamsSchema }))
+  @Validate({ params: storeIdParamsSchema })
   @DocsSessionGetList()
   async list(
     @Param("storeId") storeId: string
@@ -41,7 +41,7 @@ export class SessionController {
   }
 
   @Get(":storeId/sessions/:sessionId")
-  @UseGuards(ZodValidation({ params: storeIdAndSessionIdSchema }))
+  @Validate({ params: storeIdAndSessionIdSchema })
   @DocsSessionGetUnique()
   async unique(
     @Param("storeId") storeId: string,
@@ -53,12 +53,10 @@ export class SessionController {
   }
 
   @Patch(":storeId/sessions/:sessionId")
-  @UseGuards(
-    ZodValidation({
-      params: storeIdAndSessionIdSchema,
-      body: updateSessionPayloadSchema,
-    })
-  )
+  @Validate({
+    params: storeIdAndSessionIdSchema,
+    body: updateSessionPayloadSchema,
+  })
   @DocsSessionUpdate()
   async partialUpdate(
     @Param("storeId") storeId: string,

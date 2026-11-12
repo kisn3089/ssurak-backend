@@ -3,7 +3,6 @@ import {
   ApiBody,
   ApiConsumes,
   ApiOperation,
-  ApiParam,
   ApiResponse,
 } from "@nestjs/swagger";
 import {
@@ -16,7 +15,6 @@ import {
   MenuDraftResponseDto,
 } from "src/dto/response/menuDraft.dto";
 import { PublicMenuDto } from "src/dto/response/menu.dto";
-import { paramsDocs } from "./params.docs";
 
 /** 세 엔드포인트가 같은 수명 규칙을 설명해야 해서 한 곳에 둔다. */
 const LIFECYCLE =
@@ -106,7 +104,6 @@ export const DocsMenuDraftCreate = () =>
       summary: meta.create.summary,
       description: meta.create.description,
     }),
-    ApiParam(paramsDocs.storeId),
     ApiConsumes("multipart/form-data"),
     ApiBody({
       schema: {
@@ -137,7 +134,6 @@ export const DocsMenuDraftGetList = () =>
       summary: meta.list.summary,
       description: meta.list.description,
     }),
-    ApiParam(paramsDocs.storeId),
     ApiResponse({ ...meta.list.ok, type: MenuDraftListResponseDto }),
     ApiResponse(meta.unavailable)
   );
@@ -148,8 +144,6 @@ export const DocsMenuDraftGetUnique = () =>
       summary: meta.unique.summary,
       description: meta.unique.description,
     }),
-    ApiParam(paramsDocs.storeId),
-    ApiParam(paramsDocs.draftId),
     ApiResponse({ ...meta.unique.ok, type: MenuDraftResponseDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.notFound),
@@ -162,8 +156,6 @@ export const DocsMenuDraftUpdate = () =>
       summary: meta.update.summary,
       description: meta.update.description,
     }),
-    ApiParam(paramsDocs.storeId),
-    ApiParam(paramsDocs.draftId),
     ApiResponse({ ...meta.update.ok, type: MenuDraftResponseDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.notFound),
@@ -176,7 +168,6 @@ export const DocsMenuBulkCreate = () =>
       summary: meta.bulk.summary,
       description: meta.bulk.description,
     }),
-    ApiParam(paramsDocs.storeId),
     ApiResponse({ ...meta.bulk.ok, type: [PublicMenuDto] }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.notFound)

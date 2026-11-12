@@ -6,7 +6,6 @@ import {
   Patch,
   Param,
   Delete,
-  UseGuards,
   HttpCode,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
@@ -25,7 +24,6 @@ import {
   CreateAdminPayloadDto,
   UpdateAdminPayloadDto,
 } from "src/dto/request/admin.dto";
-import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import {
   adminIdParamsSchema,
   createAdminPayloadSchema,
@@ -33,6 +31,7 @@ import {
 } from "@ssurak/schema";
 import { AdminAccessGuard } from "src/utils/guards/admin-access.guard";
 import { JwtAuth } from "src/decorators/auth.decorator";
+import { Validate } from "src/decorators/validate.decorator";
 
 @ApiTags("Admin")
 @Controller("admins")
@@ -41,7 +40,7 @@ export class AdminController {
   constructor(private readonly adminService: AdminService) {}
 
   @Post()
-  @UseGuards(ZodValidation({ body: createAdminPayloadSchema }))
+  @Validate({ body: createAdminPayloadSchema })
   @DocsAdminCreate()
   async create(
     @Body() createAdminPayload: CreateAdminPayloadDto
@@ -59,7 +58,7 @@ export class AdminController {
   }
 
   @Get(":adminId")
-  @UseGuards(ZodValidation({ params: adminIdParamsSchema }))
+  @Validate({ params: adminIdParamsSchema })
   @DocsAdminGetUnique()
   async getUnique(@Param("adminId") adminId: string): Promise<PublicAdminDto> {
     return PublicAdminDto.schema.parse(
@@ -68,12 +67,10 @@ export class AdminController {
   }
 
   @Patch(":adminId")
-  @UseGuards(
-    ZodValidation({
-      params: adminIdParamsSchema,
-      body: updateAdminPayloadSchema,
-    })
-  )
+  @Validate({
+    params: adminIdParamsSchema,
+    body: updateAdminPayloadSchema,
+  })
   @DocsAdminUpdate()
   async partialUpdate(
     @Param("adminId") adminId: string,
@@ -87,7 +84,7 @@ export class AdminController {
   }
 
   @Delete(":adminId")
-  @UseGuards(ZodValidation({ params: adminIdParamsSchema }))
+  @Validate({ params: adminIdParamsSchema })
   @HttpCode(204)
   @DocsAdminDelete()
   async delete(@Param("adminId") adminId: string) {

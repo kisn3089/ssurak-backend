@@ -31,6 +31,12 @@ const PrependGuards =
   };
 
 /**
+ * 리소스 접근 권한 가드(StoreAccessGuard, OrderAccessGuard 등).
+ * 같은 메서드의 Validate보다 항상 먼저 실행된다(선언 위치 무관).
+ */
+export const Authorize = (...guards: Guard[]) => PrependGuards(...guards);
+
+/**
  * 점주·관리자 JWT 인증.
  * 가드 적용과 Swagger bearer 보안 스킴, 401 응답 문서를 한 번에 선언한다.
  * 추가 가드(StoreAccessGuard 등)는 JwtAuthGuard 다음 순서로 실행된다.
