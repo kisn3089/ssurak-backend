@@ -23,7 +23,11 @@ export const publicCategorySchema = z.object({
  * 카테고리·메뉴 모두 표시 순서 오름차순이고, 삭제된 메뉴는 빠진다. 옵션은 별도 API로 조회한다.
  */
 export const publicCategoryWithMenusSchema = publicCategorySchema.extend({
-  id: z.bigint().describe("카테고리 ID (메뉴의 categoryId와 매칭용)"),
+  id: z
+    .bigint()
+    .describe(
+      "카테고리 내부 ID. 메뉴 응답의 categoryId가 이 값을 가리키므로, 메뉴의 소속 카테고리(publicId)를 찾을 때 쓴다"
+    ),
   menus: z
     .array(publicMenuSchema)
     .describe(

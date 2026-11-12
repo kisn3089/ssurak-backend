@@ -35,7 +35,32 @@ export async function createOpenApiDocument(app: INestApplication) {
     )
     .build();
 
-  return cleanupOpenApiDoc(SwaggerModule.createDocument(app, config));
+  const document = cleanupOpenApiDoc(SwaggerModule.createDocument(app, config));
+  markBigIntAsString(document);
+  return document;
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null;
+
+/**
+ * nestjs-zod는 z.bigint()를 integer(int64)로 문서화하지만, main.ts의 BigInt.prototype.toJSON 때문에
+ * 실제 JSON에는 문자열로 나간다. 스키마를 string(bigint)으로 바꿔 실제 응답과 맞춘다.
+ * (int64 형식은 z.bigint()에서만 나온다 — z.number().int()는 형식 없는 integer)
+ */
+function markBigIntAsString(node: unknown) {
+  if (Array.isArray(node)) {
+    node.forEach(markBigIntAsString);
+    return;
+  }
+  if (!isRecord(node)) {
+    return;
+  }
+  if (node.type === "integer" && node.format === "int64") {
+    node.type = "string";
+    node.format = "bigint";
+  }
+  Object.values(node).forEach(markBigIntAsString);
 }
 
 export async function setupSwagger(app: INestApplication) {

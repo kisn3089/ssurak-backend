@@ -10,8 +10,8 @@ import {
   SeededStoreDomain,
 } from "test/helpers/seed-store";
 
-type MenuBody = { publicId: string; sortOrder: number };
-type CategoryBody = { sortOrder: number; menus: MenuBody[] };
+type MenuBody = { publicId: string; sortOrder: number; categoryId: unknown };
+type CategoryBody = { id: unknown; sortOrder: number; menus: MenuBody[] };
 
 /**
  * 점주 메뉴 목록 응답이 Swagger에 선언한 스키마(PublicCategoryWithMenusDto)와 같은 모양인지 검사한다.
@@ -90,5 +90,14 @@ describe("GET /stores/v1/:storeId/menus (e2e)", () => {
     );
 
     expect(publicIds).not.toContain(domain.simpleMenu.publicId);
+  });
+
+  it("bigint인 카테고리 id와 메뉴 categoryId는 숫자 문자열로 내려가고, 메뉴는 소속 카테고리 id를 가리킨다", () => {
+    for (const category of categories) {
+      expect(category.id).toMatch(/^\d+$/);
+      for (const menu of category.menus) {
+        expect(menu.categoryId).toBe(category.id);
+      }
+    }
   });
 });

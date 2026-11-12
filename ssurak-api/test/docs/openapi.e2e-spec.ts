@@ -11,7 +11,10 @@ type Operation = {
   responses: Record<string, unknown>;
   security?: unknown[];
 };
-type OpenApiDocument = { paths: Record<string, Record<string, Operation>> };
+type OpenApiDocument = {
+  paths: Record<string, Record<string, Operation>>;
+  components?: unknown;
+};
 
 /**
  * 데코레이터·플러그인 메타데이터로 생성되는 Swagger 문서의 불변식.
@@ -20,13 +23,13 @@ type OpenApiDocument = { paths: Record<string, Record<string, Operation>> };
 describe("OpenAPI 문서 (e2e)", () => {
   let app: INestApplication;
   let operations: Array<{ path: string; method: string; op: Operation }>;
+  let serialized: string;
 
   beforeAll(async () => {
     app = await createTestApp();
     // 서빙되는 /docs-json과 같은 JSON 형태로 검사한다.
-    const document: OpenApiDocument = JSON.parse(
-      JSON.stringify(await createOpenApiDocument(app))
-    );
+    serialized = JSON.stringify(await createOpenApiDocument(app));
+    const document: OpenApiDocument = JSON.parse(serialized);
     operations = Object.entries(document.paths).flatMap(([path, item]) =>
       Object.entries(item).map(([method, op]) => ({ path, method, op }))
     );
@@ -82,5 +85,10 @@ describe("OpenAPI 문서 (e2e)", () => {
       .map(describeOp);
 
     expect(missing).toEqual([]);
+  });
+
+  it("bigint 필드는 실제 JSON과 같이 string(bigint)로 문서화한다 (int64가 남지 않는다)", () => {
+    expect(serialized).not.toContain('"format":"int64"');
+    expect(serialized).toContain('"format":"bigint"');
   });
 });
