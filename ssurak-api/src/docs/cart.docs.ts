@@ -1,7 +1,6 @@
 import { applyDecorators } from "@nestjs/common";
 import {
   ApiBearerAuth,
-  ApiBody,
   ApiOperation,
   ApiParam,
   ApiResponse,
@@ -11,10 +10,6 @@ import {
   CartWithNoticeDto,
   CartWithOptionalNoticeDto,
 } from "src/dto/response/cart.dto";
-import {
-  CreateCartItemPayloadDto,
-  UpdateCartItemPayloadDto,
-} from "src/dto/request/cart.dto";
 import { paramsDocs } from "./params.docs";
 
 const meta = {
@@ -68,7 +63,6 @@ export const DocsCustomerCartAddItem = () =>
   applyDecorators(
     ApiOperation({ summary: meta.addItem.summary }),
     ApiParam(paramsDocs.sessionToken),
-    ApiBody({ type: CreateCartItemPayloadDto }),
     ApiResponse({ ...meta.addItem.ok, type: CartWithNoticeDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.unauthorized),
@@ -80,7 +74,6 @@ export const DocsCustomerCartUpdateItem = () =>
     ApiOperation({ summary: meta.updateItem.summary }),
     ApiParam(paramsDocs.sessionToken),
     ApiParam({ name: "cartItemId", description: "장바구니 항목 고유 ID" }),
-    ApiBody({ type: UpdateCartItemPayloadDto }),
     ApiResponse({ ...meta.updateItem.ok, type: CartWithOptionalNoticeDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.unauthorized),

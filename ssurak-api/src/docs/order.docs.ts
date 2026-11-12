@@ -1,7 +1,6 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiBody, ApiOperation, ApiParam, ApiResponse } from "@nestjs/swagger";
+import { ApiOperation, ApiParam, ApiResponse } from "@nestjs/swagger";
 import { PublicOrderWithItemsDto } from "src/dto/response/order.dto";
-import { CreateOrderPayloadDto } from "src/dto/request/order.dto";
 import { paramsDocs } from "./params.docs";
 
 const meta = {
@@ -30,7 +29,6 @@ export const DocsCustomerOrderCreate = () =>
   applyDecorators(
     ApiOperation({ summary: meta.create.summary }),
     ApiParam(paramsDocs.sessionToken),
-    ApiBody({ type: CreateOrderPayloadDto }),
     ApiResponse({ ...meta.create.ok, type: PublicOrderWithItemsDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.unauthorized)

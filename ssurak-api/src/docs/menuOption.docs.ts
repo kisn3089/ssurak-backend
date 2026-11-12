@@ -1,17 +1,9 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiBody, ApiOperation, ApiParam, ApiResponse } from "@nestjs/swagger";
+import { ApiOperation, ApiParam, ApiResponse } from "@nestjs/swagger";
 import {
   PublicMenuOptionDto,
   PublicOptionChoiceDto,
 } from "src/dto/response/menuOption.dto";
-import {
-  CreateMenuOptionPayloadDto,
-  CreateOptionChoicePayloadDto,
-  ReorderMenuOptionsPayloadDto,
-  ReorderOptionChoicesPayloadDto,
-  UpdateMenuOptionPayloadDto,
-  UpdateOptionChoicePayloadDto,
-} from "src/dto/request/menuOption.dto";
 import { paramsDocs } from "./params.docs";
 
 const meta = {
@@ -88,7 +80,6 @@ export const DocsMenuOptionCreate = () =>
     }),
     ApiParam(paramsDocs.storeId),
     ApiParam(paramsDocs.menuId),
-    ApiBody({ type: CreateMenuOptionPayloadDto }),
     ApiResponse({
       status: 201,
       description: "옵션 생성 성공",
@@ -109,7 +100,6 @@ export const DocsMenuOptionUpdate = () =>
     }),
     ApiParam(paramsDocs.storeId),
     ApiParam(paramsDocs.optionId),
-    ApiBody({ type: UpdateMenuOptionPayloadDto }),
     ApiResponse({
       status: 200,
       description: "옵션 수정 성공",
@@ -145,7 +135,6 @@ export const DocsMenuOptionReorder = () =>
     }),
     ApiParam(paramsDocs.storeId),
     ApiParam(paramsDocs.menuId),
-    ApiBody({ type: ReorderMenuOptionsPayloadDto }),
     ApiResponse({
       status: 200,
       description: "재정렬된 옵션 목록 반환",
@@ -194,7 +183,6 @@ export const DocsOptionChoiceCreate = () =>
     ApiOperation({ summary: "옵션 선택지 추가" }),
     ApiParam(paramsDocs.storeId),
     ApiParam(paramsDocs.optionId),
-    ApiBody({ type: CreateOptionChoicePayloadDto }),
     ApiResponse({
       status: 201,
       description: "선택지 추가 성공",
@@ -214,7 +202,6 @@ export const DocsOptionChoiceUpdate = () =>
     }),
     ApiParam(paramsDocs.storeId),
     ApiParam(paramsDocs.choiceId),
-    ApiBody({ type: UpdateOptionChoicePayloadDto }),
     ApiResponse({
       status: 200,
       description: "선택지 수정 성공",
@@ -249,7 +236,6 @@ export const DocsOptionChoiceReorder = () =>
     }),
     ApiParam(paramsDocs.storeId),
     ApiParam(paramsDocs.optionId),
-    ApiBody({ type: ReorderOptionChoicesPayloadDto }),
     ApiResponse({
       status: 200,
       description: "재정렬된 선택지 목록 반환",

@@ -30,6 +30,7 @@ const meta = {
 export const DocsOwnerSignIn = () =>
   applyDecorators(
     ApiOperation({ summary: meta.signIn.summary }),
+    // 핸들러에 @Body() 파라미터가 없어(LocalSignInGuard가 body를 읽음) 타입 추론이 안 되므로 명시한다.
     ApiBody({ type: SignInPayloadDto }),
     ApiResponse({ ...meta.signIn.ok, type: AccessTokenDto }),
     ApiResponse(meta.unauthorized)
@@ -38,6 +39,7 @@ export const DocsOwnerSignIn = () =>
 export const DocsAdminSignIn = () =>
   applyDecorators(
     ApiOperation({ summary: meta.signIn.summary }),
+    // 핸들러에 @Body() 파라미터가 없어(LocalSignInGuard가 body를 읽음) 타입 추론이 안 되므로 명시한다.
     ApiBody({ type: SignInPayloadDto }),
     ApiResponse({ ...meta.signIn.ok, type: AccessTokenDto }),
     ApiResponse(meta.unauthorized)

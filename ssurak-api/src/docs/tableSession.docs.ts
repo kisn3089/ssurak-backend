@@ -1,7 +1,6 @@
 import { applyDecorators } from "@nestjs/common";
 import {
   ApiBearerAuth,
-  ApiBody,
   ApiOperation,
   ApiParam,
   ApiQuery,
@@ -12,7 +11,6 @@ import {
   TableWithStoreContextDto,
 } from "src/dto/response/table.dto";
 import { PublicSessionWithTableDto } from "src/dto/response/session.dto";
-import { CreateSessionPayloadDto } from "src/dto/request/session.dto";
 import { paramsDocs } from "./params.docs";
 
 const meta = {
@@ -94,7 +92,6 @@ export const DocsSessionUpdate = () =>
 export const DocsSessionFindOrCreate = () =>
   applyDecorators(
     ApiOperation({ summary: meta.findOrCreate.summary }),
-    ApiBody({ type: CreateSessionPayloadDto }),
     ApiResponse(meta.findOrCreate.ok)
   );
 

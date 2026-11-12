@@ -1,11 +1,7 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiBody, ApiOperation, ApiParam, ApiResponse } from "@nestjs/swagger";
+import { ApiOperation, ApiParam, ApiResponse } from "@nestjs/swagger";
 import { PublicOwnerDto } from "src/dto/response/owner.dto";
 import { paramsDocs } from "./params.docs";
-import {
-  CreateOwnerPayloadDto,
-  UpdateOwnerPayloadDto,
-} from "src/dto/request/owner.dto";
 
 const meta = {
   create: {
@@ -41,7 +37,6 @@ export const DocsOwnerCreate = () =>
       summary: meta.create.summary,
       description: "admin 토큰으로만 호출할 수 있다 — 공개 가입 경로는 없다.",
     }),
-    ApiBody({ type: CreateOwnerPayloadDto }),
     ApiResponse({ ...meta.create.ok, type: PublicOwnerDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.unauthorized),
@@ -69,7 +64,6 @@ export const DocsOwnerUpdate = () =>
   applyDecorators(
     ApiOperation({ summary: meta.update.summary }),
     ApiParam(paramsDocs.ownerId),
-    ApiBody({ type: UpdateOwnerPayloadDto }),
     ApiResponse({ ...meta.update.ok, type: PublicOwnerDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.unauthorized),

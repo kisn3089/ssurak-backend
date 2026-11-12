@@ -11,8 +11,6 @@ import {
   MAX_OCR_FILE_COUNT,
   MAX_OCR_FILE_SIZE_MB,
 } from "src/storage/storage.constants";
-import { BulkCreateMenusPayloadDto } from "src/dto/request/menu.dto";
-import { UpdateMenuDraftPayloadDto } from "src/dto/request/menuDraft.dto";
 import {
   MenuDraftListResponseDto,
   MenuDraftResponseDto,
@@ -170,7 +168,6 @@ export const DocsMenuDraftUpdate = () =>
     }),
     ApiParam(paramsDocs.storeId),
     ApiParam(paramsDocs.draftId),
-    ApiBody({ type: UpdateMenuDraftPayloadDto }),
     ApiResponse({ ...meta.update.ok, type: MenuDraftResponseDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.unauthorized),
@@ -185,7 +182,6 @@ export const DocsMenuBulkCreate = () =>
       description: meta.bulk.description,
     }),
     ApiParam(paramsDocs.storeId),
-    ApiBody({ type: BulkCreateMenusPayloadDto }),
     ApiResponse({ ...meta.bulk.ok, type: [PublicMenuDto] }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.unauthorized),

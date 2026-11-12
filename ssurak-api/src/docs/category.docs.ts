@@ -1,11 +1,6 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiBody, ApiOperation, ApiParam, ApiResponse } from "@nestjs/swagger";
+import { ApiOperation, ApiParam, ApiResponse } from "@nestjs/swagger";
 import { PublicCategoryDto } from "src/dto/response/category.dto";
-import {
-  CreateCategoryPayloadDto,
-  ReorderCategoriesPayloadDto,
-  UpdateCategoryPayloadDto,
-} from "src/dto/request/category.dto";
 import { paramsDocs } from "./params.docs";
 
 const meta = {
@@ -53,7 +48,6 @@ export const DocsCategoryCreate = () =>
   applyDecorators(
     ApiOperation({ summary: meta.create.summary }),
     ApiParam(paramsDocs.storeId),
-    ApiBody({ type: CreateCategoryPayloadDto }),
     ApiResponse({ ...meta.create.ok, type: PublicCategoryDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.unauthorized),
@@ -83,7 +77,6 @@ export const DocsCategoryUpdate = () =>
     ApiOperation({ summary: meta.update.summary }),
     ApiParam(paramsDocs.storeId),
     ApiParam(paramsDocs.categoryId),
-    ApiBody({ type: UpdateCategoryPayloadDto }),
     ApiResponse({ ...meta.update.ok, type: PublicCategoryDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.unauthorized),
@@ -100,7 +93,6 @@ export const DocsCategoryReorder = () =>
         "같은 배열을 여러 번 보내도 결과가 같다(멱등).",
     }),
     ApiParam(paramsDocs.storeId),
-    ApiBody({ type: ReorderCategoriesPayloadDto }),
     ApiResponse({ ...meta.reorder.ok, type: [PublicCategoryDto] }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.unauthorized),

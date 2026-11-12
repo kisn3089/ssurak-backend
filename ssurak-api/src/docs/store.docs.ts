@@ -1,10 +1,6 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiBody, ApiOperation, ApiParam, ApiResponse } from "@nestjs/swagger";
+import { ApiOperation, ApiParam, ApiResponse } from "@nestjs/swagger";
 import { PublicStoreDto } from "src/dto/response/store.dto";
-import {
-  CreateStorePayloadDto,
-  UpdateStorePayloadDto,
-} from "src/dto/request/store.dto";
 import { paramsDocs } from "./params.docs";
 
 const meta = {
@@ -36,7 +32,6 @@ const meta = {
 export const DocsStoreCreate = () =>
   applyDecorators(
     ApiOperation({ summary: meta.create.summary }),
-    ApiBody({ type: CreateStorePayloadDto }),
     ApiResponse({ ...meta.create.ok, type: PublicStoreDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.unauthorized)
@@ -46,7 +41,6 @@ export const DocsStoreUpdate = () =>
   applyDecorators(
     ApiOperation({ summary: meta.update.summary }),
     ApiParam(paramsDocs.storeId),
-    ApiBody({ type: UpdateStorePayloadDto }),
     ApiResponse({ ...meta.update.ok, type: PublicStoreDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.unauthorized),

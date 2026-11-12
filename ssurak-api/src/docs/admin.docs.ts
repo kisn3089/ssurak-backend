@@ -1,11 +1,7 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiBody, ApiOperation, ApiParam, ApiResponse } from "@nestjs/swagger";
+import { ApiOperation, ApiParam, ApiResponse } from "@nestjs/swagger";
 import { PublicAdminDto } from "src/dto/response/admin.dto";
 import { paramsDocs } from "./params.docs";
-import {
-  CreateAdminPayloadDto,
-  UpdateAdminPayloadDto,
-} from "src/dto/request/admin.dto";
 
 const meta = {
   create: {
@@ -36,7 +32,6 @@ const meta = {
 export const DocsAdminCreate = () =>
   applyDecorators(
     ApiOperation({ summary: meta.create.summary }),
-    ApiBody({ type: CreateAdminPayloadDto }),
     ApiResponse({ ...meta.create.ok, type: PublicAdminDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.unauthorized)
@@ -61,7 +56,6 @@ export const DocsAdminUpdate = () =>
   applyDecorators(
     ApiOperation({ summary: meta.update.summary }),
     ApiParam(paramsDocs.adminId),
-    ApiBody({ type: UpdateAdminPayloadDto }),
     ApiResponse({ ...meta.update.ok, type: PublicAdminDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.unauthorized),

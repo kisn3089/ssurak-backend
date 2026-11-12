@@ -1,16 +1,6 @@
 import { applyDecorators } from "@nestjs/common";
-import {
-  ApiBody,
-  ApiOperation,
-  ApiParam,
-  ApiQuery,
-  ApiResponse,
-} from "@nestjs/swagger";
+import { ApiOperation, ApiParam, ApiQuery, ApiResponse } from "@nestjs/swagger";
 import { PublicTableDto } from "src/dto/response/table.dto";
-import {
-  CreateTablePayloadDto,
-  UpdateTablePayloadDto,
-} from "src/dto/request/table.dto";
 import { paramsDocs } from "./params.docs";
 
 const meta = {
@@ -43,7 +33,6 @@ export const DocsTableCreate = () =>
   applyDecorators(
     ApiOperation({ summary: meta.create.summary }),
     ApiParam(paramsDocs.storeId),
-    ApiBody({ type: CreateTablePayloadDto }),
     ApiResponse({ ...meta.create.ok, type: PublicTableDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.unauthorized)
@@ -76,7 +65,6 @@ export const DocsTableUpdate = () =>
     ApiOperation({ summary: meta.update.summary }),
     ApiParam(paramsDocs.storeId),
     ApiParam(paramsDocs.tableId),
-    ApiBody({ type: UpdateTablePayloadDto }),
     ApiResponse({ ...meta.update.ok, type: PublicTableDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.unauthorized),

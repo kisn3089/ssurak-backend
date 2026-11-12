@@ -1,14 +1,9 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiBody, ApiOperation, ApiParam, ApiResponse } from "@nestjs/swagger";
+import { ApiOperation, ApiParam, ApiResponse } from "@nestjs/swagger";
 import {
   PublicMenuDto,
   PublicRestorableMenuDto,
 } from "src/dto/response/menu.dto";
-import {
-  CreateMenuPayloadDto,
-  ReorderMenusPayloadDto,
-  UpdateMenuPayloadDto,
-} from "src/dto/request/menu.dto";
 import { paramsDocs } from "./params.docs";
 import { MENU_RETENTION_DAYS } from "src/stores/menu/menu-retention.const";
 
@@ -64,7 +59,6 @@ export const DocsMenuCreate = () =>
   applyDecorators(
     ApiOperation({ summary: meta.create.summary }),
     ApiParam(paramsDocs.storeId),
-    ApiBody({ type: CreateMenuPayloadDto }),
     ApiResponse({ ...meta.create.ok, type: PublicMenuDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.unauthorized)
@@ -93,7 +87,6 @@ export const DocsMenuUpdate = () =>
     ApiOperation({ summary: meta.update.summary }),
     ApiParam(paramsDocs.storeId),
     ApiParam(paramsDocs.menuId),
-    ApiBody({ type: UpdateMenuPayloadDto }),
     ApiResponse({ ...meta.update.ok, type: PublicMenuDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.unauthorized),
@@ -110,7 +103,6 @@ export const DocsMenuReorder = () =>
         "카테고리 간 이동은 메뉴 수정의 categoryId로 처리한다.",
     }),
     ApiParam(paramsDocs.storeId),
-    ApiBody({ type: ReorderMenusPayloadDto }),
     ApiResponse({ ...meta.reorder.ok, type: [PublicMenuDto] }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.notFound),

@@ -1,21 +1,10 @@
 import { applyDecorators } from "@nestjs/common";
-import {
-  ApiBody,
-  ApiOperation,
-  ApiParam,
-  ApiQuery,
-  ApiResponse,
-} from "@nestjs/swagger";
+import { ApiOperation, ApiParam, ApiQuery, ApiResponse } from "@nestjs/swagger";
 import {
   PublicBusinessHourDto,
   PublicClosureDto,
   StoreOpenStateDto,
 } from "src/dto/response/businessHour.dto";
-import {
-  CreateClosurePayloadDto,
-  ReplaceBusinessHoursPayloadDto,
-  UpdateClosurePayloadDto,
-} from "src/dto/request/businessHour.dto";
 import { paramsDocs } from "./params.docs";
 
 const meta = {
@@ -87,7 +76,6 @@ export const DocsBusinessHoursReplace = () =>
         "보내지 않은 요일은 삭제된다. 빈 배열을 보내면 영업시간 미설정 상태로 돌아간다.",
     }),
     ApiParam(paramsDocs.storeId),
-    ApiBody({ type: ReplaceBusinessHoursPayloadDto }),
     ApiResponse({ ...meta.replaceHours.ok, type: [PublicBusinessHourDto] }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.unauthorized),
@@ -113,7 +101,6 @@ export const DocsClosureCreate = () =>
         "openMinute·closeMinute을 함께 보내면 종일 휴무가 아니라 그날만 적용되는 특별 영업시간이 된다.",
     }),
     ApiParam(paramsDocs.storeId),
-    ApiBody({ type: CreateClosurePayloadDto }),
     ApiResponse({ ...meta.createClosure.ok, type: PublicClosureDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.unauthorized),
@@ -129,7 +116,6 @@ export const DocsClosureUpdate = () =>
     }),
     ApiParam(paramsDocs.storeId),
     ApiParam(paramsDocs.closureId),
-    ApiBody({ type: UpdateClosurePayloadDto }),
     ApiResponse({ ...meta.updateClosure.ok, type: PublicClosureDto }),
     ApiResponse(meta.badRequest),
     ApiResponse(meta.unauthorized),
