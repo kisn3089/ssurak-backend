@@ -1,4 +1,5 @@
 import { applyDecorators } from "@nestjs/common";
+import { PublicCategoryWithMenusDto } from "src/dto/response/category.dto";
 import { ApiOperation, ApiResponse } from "@nestjs/swagger";
 import { PublicMenuDto } from "src/dto/response/menu.dto";
 import { MENU_RETENTION_DAYS } from "src/stores/menu/menu-retention.const";
@@ -12,7 +13,11 @@ export const MenuErrors = createApiErrors({
 const meta = {
   getList: {
     summary: "메뉴 목록 조회",
-    ok: { status: 200, description: "메뉴 목록 반환" },
+    ok: {
+      status: 200,
+      description:
+        "카테고리별로 묶은 메뉴 목록. 카테고리·메뉴 모두 표시 순서 오름차순, 삭제된 메뉴 제외",
+    },
   },
   reorder: {
     summary: "카테고리 내 메뉴 순서 전체 교체",
@@ -33,7 +38,10 @@ const meta = {
 };
 
 export const DocsMenuGetList = () =>
-  applyDecorators(ApiResponse({ ...meta.getList.ok, type: [PublicMenuDto] }));
+  applyDecorators(
+    // 핸들러가 Prisma 결과를 parse 없이 반환해 반환 타입에서 추론할 수 없으므로 명시한다.
+    ApiResponse({ ...meta.getList.ok, type: [PublicCategoryWithMenusDto] })
+  );
 
 export const DocsMenuReorder = () =>
   applyDecorators(
