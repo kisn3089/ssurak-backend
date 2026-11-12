@@ -17,7 +17,6 @@ import {
   orderIdParamsSchema,
 } from "@ssurak/schema";
 import {
-  DocsOwnerOrderCancel,
   DocsOwnerOrderCreate,
   DocsOwnerOrderGetActiveSession,
   DocsOwnerOrderGetList,
@@ -48,6 +47,7 @@ import { ORDER_STATUS_MESSAGE_MAP } from "./orders-status-notice-message.const";
 import { JwtAuth } from "src/decorators/auth.decorator";
 import { Validate } from "src/decorators/validate.decorator";
 import { Authorize } from "src/decorators/auth.decorator";
+import { OwnerOrderErrors } from "src/docs/ownerOrder.docs";
 
 @ApiTags("Order")
 @Controller()
@@ -88,6 +88,7 @@ export class OrdersController {
   @Authorize(OrderAccessGuard)
   @Validate({ params: orderIdParamsSchema })
   @DocsOwnerOrderGetUnique()
+  @OwnerOrderErrors(404)
   async unique(
     @Client() client: Owner,
     @Param("orderId") orderId: string
@@ -103,6 +104,7 @@ export class OrdersController {
     body: updateOrderPayloadSchema,
   })
   @DocsOwnerOrderUpdate()
+  @OwnerOrderErrors(404)
   async partialUpdate(
     @Client() client: Owner,
     @Param("orderId") orderId: string,
@@ -133,7 +135,7 @@ export class OrdersController {
   @Delete(":orderId")
   @Authorize(OrderAccessGuard)
   @Validate({ params: orderIdParamsSchema })
-  @DocsOwnerOrderCancel()
+  @OwnerOrderErrors(404)
   async cancel(
     @Client() client: Owner,
     @Param("orderId") orderId: string,

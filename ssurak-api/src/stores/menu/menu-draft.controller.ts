@@ -39,6 +39,7 @@ import { StoreAccessGuard } from "src/utils/guards/store-access.guard";
 import { MenuDraftService } from "./menu-draft.service";
 import { JwtAuth } from "src/decorators/auth.decorator";
 import { Validate } from "src/decorators/validate.decorator";
+import { MenuDraftErrors } from "src/docs/menuDraft.docs";
 
 @ApiTags("Menu")
 @Controller(":storeId/menus/drafts")
@@ -53,6 +54,7 @@ export class MenuDraftController {
     maxCount: MAX_OCR_FILE_COUNT,
   })
   @DocsMenuDraftCreate()
+  @MenuDraftErrors(400, 413, 422, 429, 503)
   async create(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -78,6 +80,7 @@ export class MenuDraftController {
   @Get()
   @Validate({ params: storeIdParamsSchema })
   @DocsMenuDraftGetList()
+  @MenuDraftErrors(503)
   async list(
     @Client() client: Owner,
     @Param("storeId") storeId: string
@@ -90,6 +93,7 @@ export class MenuDraftController {
   @Get(":draftId")
   @Validate({ params: storeIdAndDraftIdParamsSchema })
   @DocsMenuDraftGetUnique()
+  @MenuDraftErrors(400, 404, 503)
   async unique(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -110,6 +114,7 @@ export class MenuDraftController {
     body: updateMenuDraftPayloadSchema,
   })
   @DocsMenuDraftUpdate()
+  @MenuDraftErrors(400, 404, 503)
   async updateItems(
     @Client() client: Owner,
     @Param("storeId") storeId: string,

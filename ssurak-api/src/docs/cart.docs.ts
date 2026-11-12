@@ -5,6 +5,12 @@ import {
   CartWithNoticeDto,
   CartWithOptionalNoticeDto,
 } from "src/dto/response/cart.dto";
+import { createApiErrors } from "src/decorators/api-errors.decorator";
+
+export const CartErrors = createApiErrors({
+  404: "장바구니 또는 항목을 찾을 수 없음",
+  503: "분산 락 획득 실패 (동시 요청 충돌)",
+});
 
 const meta = {
   getCartByStore: {
@@ -31,12 +37,6 @@ const meta = {
     summary: "장바구니 조회 (점주)",
     ok: { status: 200, description: "장바구니 반환" },
   },
-  badRequest: { status: 400, description: "잘못된 요청" },
-  notFound: { status: 404, description: "장바구니 또는 항목을 찾을 수 없음" },
-  serviceUnavailable: {
-    status: 503,
-    description: "분산 락 획득 실패 (동시 요청 충돌)",
-  },
 };
 
 // ============================================================
@@ -45,30 +45,20 @@ const meta = {
 
 export const DocsCustomerCartGet = () =>
   applyDecorators(
-    ApiResponse({ ...meta.getCartByStore.ok, type: CartDataDto }),
-    ApiResponse(meta.notFound)
+    ApiResponse({ ...meta.getCartByStore.ok, type: CartDataDto })
   );
 
 export const DocsCustomerCartAddItem = () =>
-  applyDecorators(
-    ApiResponse({ ...meta.addItem.ok, type: CartWithNoticeDto }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.serviceUnavailable)
-  );
+  applyDecorators(ApiResponse({ ...meta.addItem.ok, type: CartWithNoticeDto }));
 
 export const DocsCustomerCartUpdateItem = () =>
   applyDecorators(
-    ApiResponse({ ...meta.updateItem.ok, type: CartWithOptionalNoticeDto }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.notFound),
-    ApiResponse(meta.serviceUnavailable)
+    ApiResponse({ ...meta.updateItem.ok, type: CartWithOptionalNoticeDto })
   );
 
 export const DocsCustomerCartRemoveItem = () =>
   applyDecorators(
-    ApiResponse({ ...meta.removeItem.ok, type: CartWithNoticeDto }),
-    ApiResponse(meta.notFound),
-    ApiResponse(meta.serviceUnavailable)
+    ApiResponse({ ...meta.removeItem.ok, type: CartWithNoticeDto })
   );
 
 export const DocsCustomerCartClear = () =>
@@ -80,6 +70,5 @@ export const DocsCustomerCartClear = () =>
 
 export const DocsOwnerCartGet = () =>
   applyDecorators(
-    ApiResponse({ ...meta.getCartByOwner.ok, type: CartDataDto }),
-    ApiResponse(meta.notFound)
+    ApiResponse({ ...meta.getCartByOwner.ok, type: CartDataDto })
   );

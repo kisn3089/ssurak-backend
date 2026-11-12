@@ -3,6 +3,11 @@ import { ApiBody, ApiCookieAuth, ApiResponse } from "@nestjs/swagger";
 import { COOKIE_TABLE } from "@ssurak/db";
 import { AccessTokenDto } from "src/dto/response/access-token.dto";
 import { SignInPayloadDto } from "src/dto/request/auth.dto";
+import { createApiErrors } from "src/decorators/api-errors.decorator";
+
+export const AuthErrors = createApiErrors({
+  401: "인증되지 않은 사용자",
+});
 
 const meta = {
   signIn: {
@@ -19,28 +24,24 @@ const meta = {
       description: "리프레시 토큰을 통해 액세스 토큰 재발급",
     },
   },
-  unauthorized: { status: 401, description: "인증되지 않은 사용자" },
 };
 
 export const DocsOwnerSignIn = () =>
   applyDecorators(
     // 핸들러에 @Body() 파라미터가 없어(LocalSignInGuard가 body를 읽음) 타입 추론이 안 되므로 명시한다.
     ApiBody({ type: SignInPayloadDto }),
-    ApiResponse({ ...meta.signIn.ok, type: AccessTokenDto }),
-    ApiResponse(meta.unauthorized)
+    ApiResponse({ ...meta.signIn.ok, type: AccessTokenDto })
   );
 
 export const DocsAdminSignIn = () =>
   applyDecorators(
     // 핸들러에 @Body() 파라미터가 없어(LocalSignInGuard가 body를 읽음) 타입 추론이 안 되므로 명시한다.
     ApiBody({ type: SignInPayloadDto }),
-    ApiResponse({ ...meta.signIn.ok, type: AccessTokenDto }),
-    ApiResponse(meta.unauthorized)
+    ApiResponse({ ...meta.signIn.ok, type: AccessTokenDto })
   );
 
 export const DocsRefreshToken = () =>
   applyDecorators(
     ApiCookieAuth(COOKIE_TABLE.REFRESH),
-    ApiResponse({ ...meta.refresh.ok, type: AccessTokenDto }),
-    ApiResponse(meta.unauthorized)
+    ApiResponse({ ...meta.refresh.ok, type: AccessTokenDto })
   );

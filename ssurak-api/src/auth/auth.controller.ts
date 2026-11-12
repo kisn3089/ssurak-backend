@@ -20,6 +20,7 @@ import { signInPayloadSchema } from "@ssurak/schema";
 import { AccessTokenDto } from "src/dto/response/access-token.dto";
 import { Client } from "src/decorators/client.decorator";
 import { Jwt } from "src/decorators/jwt.decorator";
+import { AuthErrors } from "src/docs/auth.docs";
 
 @ApiTags("Auth")
 @Controller()
@@ -36,6 +37,7 @@ export class AuthController {
     LocalSignInGuard
   )
   @DocsOwnerSignIn()
+  @AuthErrors(401)
   async ownerSignIn(
     @Client() owner: Owner,
     @Res({ passthrough: true }) response: Response
@@ -55,6 +57,7 @@ export class AuthController {
     LocalSignInGuard
   )
   @DocsAdminSignIn()
+  @AuthErrors(401)
   async adminSignIn(
     @Client() admin: Admin,
     @Res({ passthrough: true }) response: Response
@@ -68,6 +71,7 @@ export class AuthController {
   @Post("refresh")
   @UseGuards(JwtRefreshAuthGuard)
   @DocsRefreshToken()
+  @AuthErrors(401)
   async createTokenByRefreshToken(
     @Client() user: User,
     @Jwt() jwt: TokenPayload,

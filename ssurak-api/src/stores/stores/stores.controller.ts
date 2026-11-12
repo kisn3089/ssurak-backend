@@ -22,17 +22,11 @@ import {
   CreateStorePayloadDto,
   UpdateStorePayloadDto,
 } from "src/dto/request/store.dto";
-import {
-  DocsStoreCreate,
-  DocsStoreDelete,
-  DocsStoreGetList,
-  DocsStoreGetUnique,
-  DocsStoreUpdate,
-} from "src/docs/store.docs";
 import { StoreAccessGuard } from "src/utils/guards/store-access.guard";
 import { JwtAuth } from "src/decorators/auth.decorator";
 import { Validate } from "src/decorators/validate.decorator";
 import { Authorize } from "src/decorators/auth.decorator";
+import { StoreErrors } from "src/docs/store.docs";
 
 @ApiTags("Store")
 @Controller()
@@ -43,7 +37,6 @@ export class StoresController {
   /** 매장 생성 */
   @Post()
   @Validate({ body: createStorePayloadSchema })
-  @DocsStoreCreate()
   async create(
     @Client() client: Owner,
     @Body() createStorePayload: CreateStorePayloadDto
@@ -58,7 +51,6 @@ export class StoresController {
 
   /** 매장 목록 조회 */
   @Get()
-  @DocsStoreGetList()
   async list(@Client() user: User): Promise<PublicStoreDto[]> {
     const stores = await this.storeService.getStoreList(user);
     return PublicStoreDto.schema.array().parse(stores);
@@ -68,7 +60,7 @@ export class StoresController {
   @Get(":storeId")
   @Authorize(StoreAccessGuard)
   @Validate({ params: storeIdParamsSchema })
-  @DocsStoreGetUnique()
+  @StoreErrors(404)
   async unique(
     @Client() user: User,
     @Param("storeId") storeId: string
@@ -85,7 +77,7 @@ export class StoresController {
     params: storeIdParamsSchema,
     body: updateStorePayloadSchema,
   })
-  @DocsStoreUpdate()
+  @StoreErrors(404)
   async partialUpdate(
     @Client() user: User,
     @Param("storeId") storeId: string,
@@ -104,7 +96,7 @@ export class StoresController {
   @Delete(":storeId")
   @Authorize(StoreAccessGuard)
   @Validate({ params: storeIdParamsSchema })
-  @DocsStoreDelete()
+  @StoreErrors(501)
   delete(): void {
     throw new NotImplementedException("아직 지원하지 않는 기능입니다.");
   }

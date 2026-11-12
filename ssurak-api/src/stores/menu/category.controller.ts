@@ -28,15 +28,12 @@ import {
   UpdateCategoryPayloadDto,
 } from "src/dto/request/category.dto";
 import {
-  DocsCategoryCreate,
-  DocsCategoryDelete,
   DocsCategoryGetList,
-  DocsCategoryGetUnique,
   DocsCategoryReorder,
-  DocsCategoryUpdate,
 } from "src/docs/category.docs";
 import { JwtAuth } from "src/decorators/auth.decorator";
 import { Validate } from "src/decorators/validate.decorator";
+import { CategoryErrors } from "src/docs/category.docs";
 
 @ApiTags("Category")
 @Controller(":storeId/categories")
@@ -50,7 +47,7 @@ export class CategoryController {
     params: storeIdParamsSchema,
     body: createCategoryPayloadSchema,
   })
-  @DocsCategoryCreate()
+  @CategoryErrors(409)
   async create(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -89,6 +86,9 @@ export class CategoryController {
     body: reorderCategoriesPayloadSchema,
   })
   @DocsCategoryReorder()
+  @CategoryErrors({
+    409: "요청한 목록이 매장의 현재 카테고리 집합과 불일치(stale 목록), 또는 같은 매장의 다른 정렬 변경이 처리 중(REORDER_IN_PROGRESS)",
+  })
   async reorder(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -108,7 +108,7 @@ export class CategoryController {
   /** 특정 카테고리 조회 */
   @Get(":categoryId")
   @Validate({ params: storeIdAndCategoryIdParamsSchema })
-  @DocsCategoryGetUnique()
+  @CategoryErrors(404)
   async unique(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -129,7 +129,7 @@ export class CategoryController {
     params: storeIdAndCategoryIdParamsSchema,
     body: updateCategoryPayloadSchema,
   })
-  @DocsCategoryUpdate()
+  @CategoryErrors(404, 409)
   async partialUpdate(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -150,7 +150,7 @@ export class CategoryController {
   @Delete(":categoryId")
   @HttpCode(204)
   @Validate({ params: storeIdAndCategoryIdParamsSchema })
-  @DocsCategoryDelete()
+  @CategoryErrors(404, { 409: "메뉴가 남아 있어 삭제할 수 없음" })
   async delete(
     @Client() client: Owner,
     @Param("storeId") storeId: string,

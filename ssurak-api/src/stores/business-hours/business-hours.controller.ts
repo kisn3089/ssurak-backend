@@ -26,8 +26,6 @@ import {
   DocsBusinessHoursReplace,
   DocsBusinessStatusGet,
   DocsClosureCreate,
-  DocsClosureDelete,
-  DocsClosureGetList,
   DocsClosureUpdate,
 } from "src/docs/businessHour.docs";
 import {
@@ -45,6 +43,7 @@ import { StoreAccessGuard } from "src/utils/guards/store-access.guard";
 import { BusinessHoursService } from "./business-hours.service";
 import { JwtAuth } from "src/decorators/auth.decorator";
 import { Validate } from "src/decorators/validate.decorator";
+import { BusinessHourErrors } from "src/docs/businessHour.docs";
 
 @ApiTags("Store Business Hours")
 @Controller(":storeId")
@@ -55,6 +54,7 @@ export class BusinessHoursController {
   @Get("business-hours")
   @Validate({ params: storeIdParamsSchema })
   @DocsBusinessHoursGet()
+  @BusinessHourErrors(404)
   async listHours(
     @Client() client: Owner,
     @Param("storeId") storeId: string
@@ -73,6 +73,7 @@ export class BusinessHoursController {
     body: replaceBusinessHoursPayloadSchema,
   })
   @DocsBusinessHoursReplace()
+  @BusinessHourErrors(404)
   async replaceHours(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -90,6 +91,7 @@ export class BusinessHoursController {
   @Get("business-status")
   @Validate({ params: storeIdParamsSchema })
   @DocsBusinessStatusGet()
+  @BusinessHourErrors(404)
   async status(
     @Client() client: Owner,
     @Param("storeId") storeId: string
@@ -105,7 +107,7 @@ export class BusinessHoursController {
     params: storeIdParamsSchema,
     query: closureRangeQuerySchema,
   })
-  @DocsClosureGetList()
+  @BusinessHourErrors(404)
   async listClosures(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -126,6 +128,7 @@ export class BusinessHoursController {
     body: createClosurePayloadSchema,
   })
   @DocsClosureCreate()
+  @BusinessHourErrors(404, 409)
   async createClosure(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -146,6 +149,7 @@ export class BusinessHoursController {
     body: updateClosurePayloadSchema,
   })
   @DocsClosureUpdate()
+  @BusinessHourErrors(404)
   async partialUpdateClosure(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -166,7 +170,7 @@ export class BusinessHoursController {
   @Delete("closures/:closureId")
   @HttpCode(204)
   @Validate({ params: storeIdAndClosureIdParamsSchema })
-  @DocsClosureDelete()
+  @BusinessHourErrors(404)
   async deleteClosure(
     @Client() client: Owner,
     @Param("storeId") storeId: string,

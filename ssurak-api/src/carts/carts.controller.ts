@@ -37,6 +37,7 @@ import {
 import { CartEventsService } from "src/realtime/cart-events.service";
 import { TableSessionAuth } from "src/decorators/auth.decorator";
 import { Validate } from "src/decorators/validate.decorator";
+import { CartErrors } from "src/docs/cart.docs";
 
 @ApiTags("Customer Cart")
 @Controller("sessions/carts")
@@ -50,6 +51,7 @@ export class CartController {
   /** 장바구니 조회 */
   @Get()
   @DocsCustomerCartGet()
+  @CartErrors(404)
   async getCartList(@Session() session: SessionWithTable): Promise<Cart> {
     return this.cartService.getCart(session.sessionToken);
   }
@@ -58,6 +60,7 @@ export class CartController {
   @Post()
   @Validate({ body: addCartItemPayloadSchema })
   @DocsCustomerCartAddItem()
+  @CartErrors(503)
   async addItem(
     @Session() session: SessionWithTable,
     @Body() addCartItemPayload: CreateCartItemPayloadDto,
@@ -93,6 +96,7 @@ export class CartController {
     body: updateCartItemPayloadSchema,
   })
   @DocsCustomerCartUpdateItem()
+  @CartErrors(404, 503)
   async updateItem(
     @Session() session: SessionWithTable,
     @Param("cartItemId") cartItemId: string,
@@ -130,6 +134,7 @@ export class CartController {
   @Delete(":cartItemId")
   @Validate({ params: cartItemIdSchema })
   @DocsCustomerCartRemoveItem()
+  @CartErrors(404, 503)
   async removeItem(
     @Session() session: SessionWithTable,
     @Param("cartItemId") cartItemId: string,

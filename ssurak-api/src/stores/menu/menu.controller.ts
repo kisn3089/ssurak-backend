@@ -27,14 +27,10 @@ import {
   updateMenuPayloadSchema,
 } from "@ssurak/schema";
 import {
-  DocsMenuCreate,
-  DocsMenuDelete,
   DocsMenuGetDeletedList,
   DocsMenuGetList,
-  DocsMenuGetUnique,
   DocsMenuReorder,
   DocsMenuRestore,
-  DocsMenuUpdate,
 } from "src/docs/menu.docs";
 import { DocsMenuBulkCreate } from "src/docs/menuDraft.docs";
 import {
@@ -47,6 +43,8 @@ import { StoreAccessGuard } from "src/utils/guards/store-access.guard";
 import { CategoryService } from "./category.service";
 import { JwtAuth } from "src/decorators/auth.decorator";
 import { Validate } from "src/decorators/validate.decorator";
+import { MenuDraftErrors } from "src/docs/menuDraft.docs";
+import { MenuErrors } from "src/docs/menu.docs";
 
 @ApiTags("Menu")
 @Controller(":storeId/menus")
@@ -64,7 +62,6 @@ export class MenuController {
     params: storeIdParamsSchema,
     body: createMenuPayloadSchema,
   })
-  @DocsMenuCreate()
   async create(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -85,6 +82,7 @@ export class MenuController {
     body: bulkCreateMenusPayloadSchema,
   })
   @DocsMenuBulkCreate()
+  @MenuDraftErrors(400, 404)
   async bulkCreate(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -125,6 +123,7 @@ export class MenuController {
     body: reorderMenusPayloadSchema,
   })
   @DocsMenuReorder()
+  @MenuErrors(404, 409)
   async reorder(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -158,7 +157,7 @@ export class MenuController {
   /** 특정 메뉴 조회 */
   @Get(":menuId")
   @Validate({ params: storeIdAndMenuIdParamsSchema })
-  @DocsMenuGetUnique()
+  @MenuErrors(404)
   async unique(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -179,7 +178,7 @@ export class MenuController {
     params: storeIdAndMenuIdParamsSchema,
     body: updateMenuPayloadSchema,
   })
-  @DocsMenuUpdate()
+  @MenuErrors(404)
   async partialUpdate(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -217,7 +216,7 @@ export class MenuController {
   @Delete(":menuId")
   @HttpCode(204)
   @Validate({ params: storeIdAndMenuIdParamsSchema })
-  @DocsMenuDelete()
+  @MenuErrors(404)
   async delete(
     @Client() client: Owner,
     @Param("storeId") storeId: string,

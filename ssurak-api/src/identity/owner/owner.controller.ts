@@ -10,13 +10,7 @@ import {
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { OwnerService } from "./owner.service";
-import {
-  DocsOwnerCreate,
-  DocsOwnerDelete,
-  DocsOwnerGetList,
-  DocsOwnerGetUnique,
-  DocsOwnerUpdate,
-} from "src/docs/owner.docs";
+import { DocsOwnerCreate } from "src/docs/owner.docs";
 import {
   createOwnerPayloadSchema,
   ownerIdParamsSchema,
@@ -34,6 +28,7 @@ import { AdminRoleGuard } from "src/utils/guards/admin-role.guard";
 import { JwtAuth } from "src/decorators/auth.decorator";
 import { Validate } from "src/decorators/validate.decorator";
 import { Authorize } from "src/decorators/auth.decorator";
+import { OwnerErrors } from "src/docs/owner.docs";
 
 @ApiTags("Owner")
 @Controller("owners")
@@ -46,6 +41,7 @@ export class OwnerController {
   @Authorize(AdminRoleGuard)
   @Validate({ body: createOwnerPayloadSchema })
   @DocsOwnerCreate()
+  @OwnerErrors(403, 409)
   async create(
     @Body() createOwnerPayload: CreateOwnerPayloadDto
   ): Promise<PublicOwnerDto> {
@@ -56,7 +52,6 @@ export class OwnerController {
 
   /** 매장 소유자 목록 조회 */
   @Get()
-  @DocsOwnerGetList()
   async list(@Client() owner: Owner): Promise<PublicOwnerDto[]> {
     const owners = await this.ownerService.getOwnerList(owner.id);
     return PublicOwnerDto.schema.array().parse(owners);
@@ -66,7 +61,7 @@ export class OwnerController {
   @Get(":ownerId")
   @Authorize(OwnerAccessGuard)
   @Validate({ params: ownerIdParamsSchema })
-  @DocsOwnerGetUnique()
+  @OwnerErrors(404)
   async unique(@Param("ownerId") ownerId: string): Promise<PublicOwnerDto> {
     return PublicOwnerDto.schema.parse(
       await this.ownerService.getOwnerUniqueById(ownerId)
@@ -80,7 +75,7 @@ export class OwnerController {
     params: ownerIdParamsSchema,
     body: updateOwnerPayloadSchema,
   })
-  @DocsOwnerUpdate()
+  @OwnerErrors(404)
   async partialUpdate(
     @Param("ownerId") ownerId: string,
     @Body() updateOwnerPayloadDto: UpdateOwnerPayloadDto
@@ -95,7 +90,7 @@ export class OwnerController {
   @HttpCode(204)
   @Authorize(OwnerAccessGuard)
   @Validate({ params: ownerIdParamsSchema })
-  @DocsOwnerDelete()
+  @OwnerErrors(404)
   async delete(@Param("ownerId") ownerId: string): Promise<void> {
     await this.ownerService.deleteOwner(ownerId);
   }

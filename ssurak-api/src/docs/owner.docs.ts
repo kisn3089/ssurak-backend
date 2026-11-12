@@ -1,31 +1,18 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiOperation, ApiResponse } from "@nestjs/swagger";
+import { ApiOperation } from "@nestjs/swagger";
+import { createApiErrors } from "src/decorators/api-errors.decorator";
+
+export const OwnerErrors = createApiErrors({
+  403: "admin 토큰이 아님",
+  404: "매장 소유자를 찾을 수 없음",
+  409: "이미 사용 중인 이메일",
+});
 
 const meta = {
   create: {
     summary: "새 매장 소유자 생성",
     ok: { status: 201, description: "매장 소유자 생성 성공" },
   },
-  getList: {
-    summary: "매장 소유자 목록 조회",
-    ok: { status: 200, description: "매장 소유자 목록 반환" },
-  },
-  getUnique: {
-    summary: "특정 매장 소유자 조회",
-    ok: { status: 200, description: "매장 소유자 정보 반환" },
-  },
-  update: {
-    summary: "매장 소유자 정보 수정",
-    ok: { status: 200, description: "매장 소유자 정보 수정 성공" },
-  },
-  delete: {
-    summary: "매장 소유자 삭제",
-    ok: { status: 204, description: "매장 소유자 삭제 성공" },
-  },
-  badRequest: { status: 400, description: "잘못된 요청" },
-  adminOnly: { status: 403, description: "admin 토큰이 아님" },
-  duplicatedEmail: { status: 409, description: "이미 사용 중인 이메일" },
-  notFound: { status: 404, description: "매장 소유자를 찾을 수 없음" },
 };
 
 export const DocsOwnerCreate = () =>
@@ -33,19 +20,5 @@ export const DocsOwnerCreate = () =>
     ApiOperation({
       summary: meta.create.summary,
       description: "admin 토큰으로만 호출할 수 있다 — 공개 가입 경로는 없다.",
-    }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.adminOnly),
-    ApiResponse(meta.duplicatedEmail)
+    })
   );
-
-export const DocsOwnerGetList = () => applyDecorators();
-
-export const DocsOwnerGetUnique = () =>
-  applyDecorators(ApiResponse(meta.notFound));
-
-export const DocsOwnerUpdate = () =>
-  applyDecorators(ApiResponse(meta.badRequest), ApiResponse(meta.notFound));
-
-export const DocsOwnerDelete = () =>
-  applyDecorators(ApiResponse(meta.notFound));

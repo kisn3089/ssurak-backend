@@ -1,11 +1,6 @@
 import { Controller, Param, Get, Body, Patch } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import {
-  DocsSessionGetList,
-  DocsSessionGetUnique,
-  DocsSessionUpdate,
-} from "src/docs/tableSession.docs";
-import {
   updateSessionPayloadSchema,
   storeIdParamsSchema,
   storeIdAndSessionIdSchema,
@@ -18,6 +13,7 @@ import { PublicTableSessionDto } from "src/dto/response/table.dto";
 import { StoreAccessGuard } from "src/utils/guards/store-access.guard";
 import { JwtAuth } from "src/decorators/auth.decorator";
 import { Validate } from "src/decorators/validate.decorator";
+import { TableSessionErrors } from "src/docs/tableSession.docs";
 
 export type UpdateTableSessionDto = z.infer<typeof updateSessionPayloadSchema>;
 export type UpdateCustomerTableSessionDto = z.infer<
@@ -33,7 +29,6 @@ export class SessionController {
   /** 세션 목록 조회 (매장 소유자) */
   @Get(":storeId/sessions")
   @Validate({ params: storeIdParamsSchema })
-  @DocsSessionGetList()
   async list(
     @Param("storeId") storeId: string
   ): Promise<PublicSessionWithTableDto[]> {
@@ -44,7 +39,7 @@ export class SessionController {
   /** 특정 세션 조회 (매장 소유자) */
   @Get(":storeId/sessions/:sessionId")
   @Validate({ params: storeIdAndSessionIdSchema })
-  @DocsSessionGetUnique()
+  @TableSessionErrors(404)
   async unique(
     @Param("storeId") storeId: string,
     @Param("sessionId") sessionId: string
@@ -60,7 +55,6 @@ export class SessionController {
     params: storeIdAndSessionIdSchema,
     body: updateSessionPayloadSchema,
   })
-  @DocsSessionUpdate()
   async partialUpdate(
     @Param("storeId") storeId: string,
     @Param("sessionId") sessionId: string,

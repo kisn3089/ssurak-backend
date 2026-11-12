@@ -1,6 +1,11 @@
 import { applyDecorators } from "@nestjs/common";
 import { ApiResponse } from "@nestjs/swagger";
 import { PublicOrderItemDto } from "src/dto/response/order-item";
+import { createApiErrors } from "src/decorators/api-errors.decorator";
+
+export const OrderItemErrors = createApiErrors({
+  404: "주문 항목을 찾을 수 없음",
+});
 
 const meta = {
   create: {
@@ -19,19 +24,10 @@ const meta = {
     summary: "주문 항목 수정",
     ok: { status: 200, description: "주문 항목 수정 성공" },
   },
-  delete: {
-    summary: "주문 항목 삭제",
-    ok: { status: 204, description: "주문 항목 삭제 성공" },
-  },
-  badRequest: { status: 400, description: "잘못된 요청" },
-  notFound: { status: 404, description: "주문 항목을 찾을 수 없음" },
 };
 
 export const DocsOrderItemCreate = () =>
-  applyDecorators(
-    ApiResponse({ ...meta.create.ok, type: PublicOrderItemDto }),
-    ApiResponse(meta.badRequest)
-  );
+  applyDecorators(ApiResponse({ ...meta.create.ok, type: PublicOrderItemDto }));
 
 export const DocsOrderItemGetList = () =>
   applyDecorators(
@@ -40,16 +36,8 @@ export const DocsOrderItemGetList = () =>
 
 export const DocsOrderItemGetUnique = () =>
   applyDecorators(
-    ApiResponse({ ...meta.getUnique.ok, type: PublicOrderItemDto }),
-    ApiResponse(meta.notFound)
+    ApiResponse({ ...meta.getUnique.ok, type: PublicOrderItemDto })
   );
 
 export const DocsOrderItemUpdate = () =>
-  applyDecorators(
-    ApiResponse({ ...meta.update.ok, type: PublicOrderItemDto }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.notFound)
-  );
-
-export const DocsOrderItemDelete = () =>
-  applyDecorators(ApiResponse(meta.notFound));
+  applyDecorators(ApiResponse({ ...meta.update.ok, type: PublicOrderItemDto }));

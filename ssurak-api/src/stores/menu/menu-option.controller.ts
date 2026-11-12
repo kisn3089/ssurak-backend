@@ -30,10 +30,8 @@ import {
   DocsMenuOptionGetUnique,
   DocsMenuOptionReorder,
   DocsMenuOptionUpdate,
-  DocsOptionChoiceCreate,
   DocsOptionChoiceDelete,
   DocsOptionChoiceGetList,
-  DocsOptionChoiceGetUnique,
   DocsOptionChoiceReorder,
   DocsOptionChoiceUpdate,
 } from "src/docs/menuOption.docs";
@@ -54,6 +52,7 @@ import { MenuOptionChoiceService } from "./menu-option-choice.service";
 import { MenuOptionService } from "./menu-option.service";
 import { JwtAuth } from "src/decorators/auth.decorator";
 import { Validate } from "src/decorators/validate.decorator";
+import { MenuOptionErrors } from "src/docs/menuOption.docs";
 
 /**
  * 메뉴 옵션·선택지 관리.
@@ -74,6 +73,7 @@ export class MenuOptionController {
   @Get("menus/:menuId/options")
   @Validate({ params: storeIdAndMenuIdParamsSchema })
   @DocsMenuOptionGetList()
+  @MenuOptionErrors(404)
   async optionList(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -94,6 +94,7 @@ export class MenuOptionController {
     body: createMenuOptionPayloadSchema,
   })
   @DocsMenuOptionCreate()
+  @MenuOptionErrors(400, 404, 409)
   async createOption(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -116,6 +117,9 @@ export class MenuOptionController {
     body: reorderMenuOptionsPayloadSchema,
   })
   @DocsMenuOptionReorder()
+  @MenuOptionErrors(400, 404, {
+    409: "요청한 목록이 현재 집합과 불일치(stale 목록), 또는 같은 매장의 다른 정렬 변경이 처리 중(REORDER_IN_PROGRESS)",
+  })
   async reorderOptions(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -135,6 +139,7 @@ export class MenuOptionController {
   @Get("options/:optionId")
   @Validate({ params: storeIdAndOptionIdParamsSchema })
   @DocsMenuOptionGetUnique()
+  @MenuOptionErrors(404)
   async optionUnique(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -155,6 +160,7 @@ export class MenuOptionController {
     body: updateMenuOptionPayloadSchema,
   })
   @DocsMenuOptionUpdate()
+  @MenuOptionErrors(400, 404, 409)
   async updateOption(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -175,6 +181,7 @@ export class MenuOptionController {
   @HttpCode(204)
   @Validate({ params: storeIdAndOptionIdParamsSchema })
   @DocsMenuOptionDelete()
+  @MenuOptionErrors(404)
   async deleteOption(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -186,6 +193,7 @@ export class MenuOptionController {
   @Get("options/:optionId/choices")
   @Validate({ params: storeIdAndOptionIdParamsSchema })
   @DocsOptionChoiceGetList()
+  @MenuOptionErrors(404)
   async choiceList(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -207,6 +215,9 @@ export class MenuOptionController {
     body: reorderOptionChoicesPayloadSchema,
   })
   @DocsOptionChoiceReorder()
+  @MenuOptionErrors(400, 404, {
+    409: "요청한 목록이 현재 집합과 불일치(stale 목록), 또는 같은 매장의 다른 정렬 변경이 처리 중(REORDER_IN_PROGRESS)",
+  })
   async reorderChoices(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -231,7 +242,7 @@ export class MenuOptionController {
     params: storeIdAndOptionIdParamsSchema,
     body: createOptionChoicePayloadSchema,
   })
-  @DocsOptionChoiceCreate()
+  @MenuOptionErrors(400, 404, 409)
   async createChoice(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -251,7 +262,7 @@ export class MenuOptionController {
   /** 옵션 선택지 단건 조회 */
   @Get("choices/:choiceId")
   @Validate({ params: storeIdAndChoiceIdParamsSchema })
-  @DocsOptionChoiceGetUnique()
+  @MenuOptionErrors(404)
   async choiceUnique(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -272,6 +283,7 @@ export class MenuOptionController {
     body: updateOptionChoicePayloadSchema,
   })
   @DocsOptionChoiceUpdate()
+  @MenuOptionErrors(400, 404, 409)
   async updateChoice(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -292,6 +304,9 @@ export class MenuOptionController {
   @HttpCode(204)
   @Validate({ params: storeIdAndChoiceIdParamsSchema })
   @DocsOptionChoiceDelete()
+  @MenuOptionErrors(400, 404, {
+    409: "옵션의 마지막 선택지는 삭제할 수 없음(MENU_OPTION_LAST_CHOICE)",
+  })
   async deleteChoice(
     @Client() client: Owner,
     @Param("storeId") storeId: string,

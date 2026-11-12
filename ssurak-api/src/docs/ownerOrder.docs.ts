@@ -3,6 +3,11 @@ import { ApiResponse } from "@nestjs/swagger";
 import { PublicOrderWithItemsDto } from "src/dto/response/order.dto";
 import { BoardTableDto } from "src/dto/response/table.dto";
 import { BoardTableSessionDto } from "src/dto/response/session.dto";
+import { createApiErrors } from "src/decorators/api-errors.decorator";
+
+export const OwnerOrderErrors = createApiErrors({
+  404: "주문을 찾을 수 없음",
+});
 
 const meta = {
   create: {
@@ -39,12 +44,6 @@ const meta = {
     summary: "주문 수정 (점주)",
     ok: { status: 200, description: "주문 수정 성공" },
   },
-  cancel: {
-    summary: "주문 취소 (점주)",
-    ok: { status: 200, description: "주문 취소 성공" },
-  },
-  badRequest: { status: 400, description: "잘못된 요청" },
-  notFound: { status: 404, description: "주문을 찾을 수 없음" },
 };
 
 export const DocsOwnerOrderGetBoard = () =>
@@ -60,19 +59,13 @@ export const DocsOwnerOrderGetListByStore = () =>
 
 export const DocsOwnerOrderGetUnique = () =>
   applyDecorators(
-    ApiResponse({ ...meta.getUnique.ok, type: PublicOrderWithItemsDto }),
-    ApiResponse(meta.notFound)
+    ApiResponse({ ...meta.getUnique.ok, type: PublicOrderWithItemsDto })
   );
 
 export const DocsOwnerOrderUpdate = () =>
   applyDecorators(
-    ApiResponse({ ...meta.update.ok, type: PublicOrderWithItemsDto }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.notFound)
+    ApiResponse({ ...meta.update.ok, type: PublicOrderWithItemsDto })
   );
-
-export const DocsOwnerOrderCancel = () =>
-  applyDecorators(ApiResponse(meta.notFound));
 
 export const DocsOwnerOrderGetActiveSession = () =>
   applyDecorators(
@@ -84,8 +77,7 @@ export const DocsOwnerOrderGetActiveSession = () =>
 
 export const DocsOwnerOrderCreate = () =>
   applyDecorators(
-    ApiResponse({ ...meta.create.ok, type: PublicOrderWithItemsDto }),
-    ApiResponse(meta.badRequest)
+    ApiResponse({ ...meta.create.ok, type: PublicOrderWithItemsDto })
   );
 
 export const DocsOwnerOrderGetList = () =>

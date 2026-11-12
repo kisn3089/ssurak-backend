@@ -3,9 +3,7 @@ import { Controller, Get, Body, Patch, Post, Res } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import {
   DocsSessionFindOrCreate,
-  DocsSessionGetAlive,
   DocsSessionGetStoreContext,
-  DocsSessionUpdateByCustomer,
 } from "src/docs/tableSession.docs";
 import {
   updateCustomerSessionPayloadSchema,
@@ -68,7 +66,6 @@ export class CustomerSessionController {
   /** 활성 세션 조회 (고객) */
   @Get("me")
   @TableSessionAuth()
-  @DocsSessionGetAlive()
   getAliveSession(
     @Session() tableSession: TableSession
   ): PublicTableSessionDto {
@@ -79,7 +76,6 @@ export class CustomerSessionController {
   @Patch("me")
   @TableSessionAuth()
   @Validate({ body: updateCustomerSessionPayloadSchema })
-  @DocsSessionUpdateByCustomer()
   async partialUpdateByCustomer(
     @Session() tableSession: TableSession,
     @Body() updateSessionPayload: UpdateCustomerTableSessionDto,

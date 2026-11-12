@@ -8,6 +8,7 @@ import { DocsOwnerCartGet } from "src/docs/cart.docs";
 import { Cart } from "@ssurak/db";
 import { JwtAuth } from "src/decorators/auth.decorator";
 import { Validate } from "src/decorators/validate.decorator";
+import { CartErrors } from "src/docs/cart.docs";
 
 @ApiTags("Owner Cart")
 @Controller(":storeId/sessions/:sessionToken/carts")
@@ -19,6 +20,7 @@ export class CartOwnerController {
   @Get()
   @Validate({ params: storeIdAndSessionTokenSchema })
   @DocsOwnerCartGet()
+  @CartErrors(404)
   async getCartByStore(
     @Param("storeId") storeId: string,
     @Param("sessionToken") sessionToken: string

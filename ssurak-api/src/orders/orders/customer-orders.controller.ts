@@ -36,6 +36,7 @@ import { OrderEventsService } from "src/realtime/order-events.service";
 import { ORDER_STATUS_MESSAGE_MAP } from "./orders-status-notice-message.const";
 import { TableSessionAuth } from "src/decorators/auth.decorator";
 import { Validate } from "src/decorators/validate.decorator";
+import { OrderErrors } from "src/docs/order.docs";
 
 @ApiTags("Customer Order")
 @Controller("sessions/orders")
@@ -105,6 +106,7 @@ export class CustomerOrdersController {
   @Get(":orderId")
   @Validate({ params: orderIdParamsSchema })
   @DocsCustomerOrderGetUnique()
+  @OrderErrors(404)
   async unique(
     @Session() tableSession: TableSession,
     @Param("orderId") orderId: string
@@ -116,6 +118,7 @@ export class CustomerOrdersController {
   @Delete(":orderId")
   @Validate({ params: orderIdParamsSchema })
   @DocsCustomerOrderDelete()
+  @OrderErrors(404)
   async delete(
     @Session() tableSession: TableSession,
     @Param("orderId") orderId: string,

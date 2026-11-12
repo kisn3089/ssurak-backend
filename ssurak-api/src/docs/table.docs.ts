@@ -1,6 +1,11 @@
 import { applyDecorators } from "@nestjs/common";
 import { ApiResponse } from "@nestjs/swagger";
 import { PublicTableDto } from "src/dto/response/table.dto";
+import { createApiErrors } from "src/decorators/api-errors.decorator";
+
+export const TableErrors = createApiErrors({
+  404: "테이블을 찾을 수 없음",
+});
 
 const meta = {
   create: {
@@ -19,35 +24,16 @@ const meta = {
     summary: "테이블 정보 수정",
     ok: { status: 200, description: "테이블 수정 성공" },
   },
-  delete: {
-    summary: "테이블 삭제",
-    ok: { status: 204, description: "테이블 삭제 성공" },
-  },
-  badRequest: { status: 400, description: "잘못된 요청" },
-  notFound: { status: 404, description: "테이블을 찾을 수 없음" },
 };
 
 export const DocsTableCreate = () =>
-  applyDecorators(
-    ApiResponse({ ...meta.create.ok, type: PublicTableDto }),
-    ApiResponse(meta.badRequest)
-  );
+  applyDecorators(ApiResponse({ ...meta.create.ok, type: PublicTableDto }));
 
 export const DocsTableGetList = () =>
   applyDecorators(ApiResponse({ ...meta.getList.ok, type: [PublicTableDto] }));
 
 export const DocsTableGetUnique = () =>
-  applyDecorators(
-    ApiResponse({ ...meta.getUnique.ok, type: PublicTableDto }),
-    ApiResponse(meta.notFound)
-  );
+  applyDecorators(ApiResponse({ ...meta.getUnique.ok, type: PublicTableDto }));
 
 export const DocsTableUpdate = () =>
-  applyDecorators(
-    ApiResponse({ ...meta.update.ok, type: PublicTableDto }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.notFound)
-  );
-
-export const DocsTableDelete = () =>
-  applyDecorators(ApiResponse(meta.notFound));
+  applyDecorators(ApiResponse({ ...meta.update.ok, type: PublicTableDto }));

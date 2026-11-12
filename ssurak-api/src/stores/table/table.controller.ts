@@ -13,7 +13,6 @@ import { ApiTags } from "@nestjs/swagger";
 import { TableService } from "./table.service";
 import {
   DocsTableCreate,
-  DocsTableDelete,
   DocsTableGetList,
   DocsTableGetUnique,
   DocsTableUpdate,
@@ -34,6 +33,7 @@ import {
 import { StoreAccessGuard } from "src/utils/guards/store-access.guard";
 import { JwtAuth } from "src/decorators/auth.decorator";
 import { Validate } from "src/decorators/validate.decorator";
+import { TableErrors } from "src/docs/table.docs";
 
 @ApiTags("Table")
 @Controller(":storeId/tables")
@@ -70,6 +70,7 @@ export class TableController {
   @Get(":tableId")
   @Validate({ params: storeIdAndTableIdParamsSchema })
   @DocsTableGetUnique()
+  @TableErrors(404)
   async unique(
     @Param("storeId") storeId: string,
     @Param("tableId") tableId: string
@@ -84,6 +85,7 @@ export class TableController {
     body: updateTablePayloadSchema,
   })
   @DocsTableUpdate()
+  @TableErrors(404)
   async partialUpdate(
     @Param("storeId") storeId: string,
     @Param("tableId") tableId: string,
@@ -99,7 +101,7 @@ export class TableController {
   @Delete(":tableId")
   @HttpCode(204)
   @Validate({ params: storeIdAndTableIdParamsSchema })
-  @DocsTableDelete()
+  @TableErrors(404)
   async delete(
     @Param("storeId") storeId: string,
     @Param("tableId") tableId: string

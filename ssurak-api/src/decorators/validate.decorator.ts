@@ -1,5 +1,5 @@
 import { applyDecorators, UseGuards } from "@nestjs/common";
-import { ApiParam, ApiQuery } from "@nestjs/swagger";
+import { ApiBadRequestResponse, ApiParam, ApiQuery } from "@nestjs/swagger";
 import { zodV3ToOpenAPI } from "nestjs-zod";
 import type { ZodSchema } from "zod";
 import {
@@ -12,12 +12,17 @@ type Location = "path" | "query";
 /**
  * 요청 검증 가드(ZodValidation)를 적용하고, 같은 스키마로 Swagger path/query 파라미터 문서를 만든다.
  * 파라미터 설명은 zod 스키마의 `.describe()`에서 가져온다. body 문서는 핸들러의 `@Body()` DTO 타입에서 추론된다.
+ * 검증 실패 시 가드가 던지는 400도 함께 문서화한다(exception으로 다른 상태를 지정한 경우 제외).
+ * 라우트에서 400 설명을 따로 선언하면(createApiErrors) 두 설명이 빈 줄로 이어 붙는다.
  */
 export const Validate = (schemas: Schemas) =>
   applyDecorators(
     UseGuards(ZodValidation(schemas)),
     ...toParameterDecorators(schemas.params, "path"),
-    ...toParameterDecorators(schemas.query, "query")
+    ...toParameterDecorators(schemas.query, "query"),
+    ...(schemas.exception
+      ? []
+      : [ApiBadRequestResponse({ description: "잘못된 요청" })])
   );
 
 function toParameterDecorators(

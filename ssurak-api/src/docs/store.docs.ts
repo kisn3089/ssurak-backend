@@ -1,41 +1,6 @@
-import { applyDecorators } from "@nestjs/common";
-import { ApiResponse } from "@nestjs/swagger";
+import { createApiErrors } from "src/decorators/api-errors.decorator";
 
-const meta = {
-  create: {
-    summary: "매장 생성",
-    ok: { status: 201, description: "매장 생성 성공" },
-  },
-  update: {
-    summary: "매장 수정",
-    ok: { status: 200, description: "매장 수정 성공" },
-  },
-  getList: {
-    summary: "매장 목록 조회",
-    ok: { status: 200, description: "매장 목록 반환" },
-  },
-  getUnique: {
-    summary: "특정 매장 조회",
-    ok: { status: 200, description: "매장 정보 반환" },
-  },
-  delete: {
-    summary: "매장 삭제",
-  },
-  notImplemented: { status: 501, description: "구현 예정" },
-  badRequest: { status: 400, description: "잘못된 요청" },
-  notFound: { status: 404, description: "매장을 찾을 수 없음" },
-};
-
-export const DocsStoreCreate = () =>
-  applyDecorators(ApiResponse(meta.badRequest));
-
-export const DocsStoreUpdate = () =>
-  applyDecorators(ApiResponse(meta.badRequest), ApiResponse(meta.notFound));
-
-export const DocsStoreGetList = () => applyDecorators();
-
-export const DocsStoreGetUnique = () =>
-  applyDecorators(ApiResponse(meta.notFound));
-
-export const DocsStoreDelete = () =>
-  applyDecorators(ApiResponse(meta.notImplemented));
+export const StoreErrors = createApiErrors({
+  404: "매장을 찾을 수 없음",
+  501: "구현 예정",
+});

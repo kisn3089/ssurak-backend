@@ -1,33 +1,13 @@
 import { applyDecorators } from "@nestjs/common";
 import { ApiOperation, ApiResponse } from "@nestjs/swagger";
 import { PublicMenuOptionDto } from "src/dto/response/menuOption.dto";
+import { createApiErrors } from "src/decorators/api-errors.decorator";
 
-const meta = {
-  badRequest: {
-    status: 400,
-    description:
-      "잘못된 요청. 옵션 설정 불일치(MENU_OPTION_CONSTRAINT_VIOLATION), " +
-      "트리거 참조 오류(MENU_OPTION_TRIGGER_INVALID), " +
-      "순환 참조(MENU_OPTION_TRIGGER_CYCLE) 포함",
-  },
-  notFound: { status: 404, description: "메뉴·옵션·선택지를 찾을 수 없음" },
-  duplicatedName: {
-    status: 409,
-    description:
-      "같은 메뉴 내 중복된 옵션 이름 또는 같은 옵션 내 중복된 선택지 이름",
-  },
-  orderMismatch: {
-    status: 409,
-    description:
-      "요청한 목록이 현재 집합과 불일치(stale 목록), " +
-      "또는 같은 매장의 다른 정렬 변경이 처리 중(REORDER_IN_PROGRESS)",
-  },
-  lastChoice: {
-    status: 409,
-    description:
-      "옵션의 마지막 선택지는 삭제할 수 없음(MENU_OPTION_LAST_CHOICE)",
-  },
-};
+export const MenuOptionErrors = createApiErrors({
+  400: "옵션 설정 불일치(MENU_OPTION_CONSTRAINT_VIOLATION), 트리거 참조 오류(MENU_OPTION_TRIGGER_INVALID), 순환 참조(MENU_OPTION_TRIGGER_CYCLE) 포함",
+  404: "메뉴·옵션·선택지를 찾을 수 없음",
+  409: "같은 메뉴 내 중복된 옵션 이름 또는 같은 옵션 내 중복된 선택지 이름",
+});
 
 export const DocsMenuOptionGetList = () =>
   applyDecorators(
@@ -41,8 +21,7 @@ export const DocsMenuOptionGetList = () =>
       status: 200,
       description: "옵션 목록 반환. 옵션이 없으면 빈 배열",
       type: [PublicMenuOptionDto],
-    }),
-    ApiResponse(meta.notFound)
+    })
   );
 
 export const DocsMenuOptionGetUnique = () =>
@@ -50,8 +29,7 @@ export const DocsMenuOptionGetUnique = () =>
     ApiOperation({
       summary: "메뉴 옵션 단건 조회",
       description: "선택지를 정렬해 함께 내려준다.",
-    }),
-    ApiResponse(meta.notFound)
+    })
   );
 
 export const DocsMenuOptionCreate = () =>
@@ -61,10 +39,7 @@ export const DocsMenuOptionCreate = () =>
       description:
         "선택지를 하나 이상 함께 보낸다. 옵션은 메뉴 안 맨 뒤에 붙으며 " +
         "순서 변경은 재정렬 엔드포인트로만 한다.",
-    }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.notFound),
-    ApiResponse(meta.duplicatedName)
+    })
   );
 
 export const DocsMenuOptionUpdate = () =>
@@ -73,10 +48,7 @@ export const DocsMenuOptionUpdate = () =>
       summary: "메뉴 옵션 수정",
       description:
         "선택지는 건드리지 않는다. 보낸 값과 저장된 값을 합쳐 정합성을 검사한다.",
-    }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.notFound),
-    ApiResponse(meta.duplicatedName)
+    })
   );
 
 export const DocsMenuOptionDelete = () =>
@@ -85,8 +57,7 @@ export const DocsMenuOptionDelete = () =>
       summary: "메뉴 옵션 삭제",
       description:
         "선택지도 함께 삭제되고, 이 옵션을 조건으로 삼던 트리거 규칙도 정리된다.",
-    }),
-    ApiResponse(meta.notFound)
+    })
   );
 
 export const DocsMenuOptionReorder = () =>
@@ -96,10 +67,7 @@ export const DocsMenuOptionReorder = () =>
       description:
         "해당 메뉴의 옵션 전체를 원하는 순서로 나열해 보낸다(부분 목록 불가). " +
         "표시 순서만 바뀌며 트리거 평가는 영향받지 않는다.",
-    }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.notFound),
-    ApiResponse(meta.orderMismatch)
+    })
   );
 
 export const DocsOptionChoiceGetList = () =>
@@ -108,18 +76,7 @@ export const DocsOptionChoiceGetList = () =>
       summary: "옵션 선택지 목록 조회",
       description:
         "옵션 단건 조회에도 선택지가 함께 실린다. 선택지 목록만 다시 그릴 때 쓴다.",
-    }),
-    ApiResponse(meta.notFound)
-  );
-
-export const DocsOptionChoiceGetUnique = () =>
-  applyDecorators(ApiResponse(meta.notFound));
-
-export const DocsOptionChoiceCreate = () =>
-  applyDecorators(
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.notFound),
-    ApiResponse(meta.duplicatedName)
+    })
   );
 
 export const DocsOptionChoiceUpdate = () =>
@@ -127,10 +84,7 @@ export const DocsOptionChoiceUpdate = () =>
     ApiOperation({
       summary: "옵션 선택지 수정",
       description: "품절 처리(state)와 가격·수량 설정을 바꾼다.",
-    }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.notFound),
-    ApiResponse(meta.duplicatedName)
+    })
   );
 
 export const DocsOptionChoiceDelete = () =>
@@ -138,10 +92,7 @@ export const DocsOptionChoiceDelete = () =>
     ApiOperation({
       summary: "옵션 선택지 삭제",
       description: "이 선택지를 조건으로 삼던 트리거 규칙도 함께 정리된다.",
-    }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.notFound),
-    ApiResponse(meta.lastChoice)
+    })
   );
 
 export const DocsOptionChoiceReorder = () =>
@@ -149,8 +100,5 @@ export const DocsOptionChoiceReorder = () =>
     ApiOperation({
       summary: "옵션 선택지 순서 전체 교체",
       description: "해당 옵션의 선택지 전체를 원하는 순서로 나열해 보낸다.",
-    }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.notFound),
-    ApiResponse(meta.orderMismatch)
+    })
   );

@@ -20,7 +20,6 @@ import {
 import type { PublicOrderItem, SyncNotice } from "@ssurak/db";
 import {
   DocsOrderItemCreate,
-  DocsOrderItemDelete,
   DocsOrderItemGetList,
   DocsOrderItemGetUnique,
   DocsOrderItemUpdate,
@@ -37,6 +36,7 @@ import { OrderEventsService } from "src/realtime/order-events.service";
 import { JwtAuth } from "src/decorators/auth.decorator";
 import { Validate } from "src/decorators/validate.decorator";
 import { Authorize } from "src/decorators/auth.decorator";
+import { OrderItemErrors } from "src/docs/orderItem.docs";
 
 @ApiTags("Order Item")
 @Controller()
@@ -84,6 +84,7 @@ export class OrderItemController {
   @Authorize(OrderItemAccessGuard)
   @Validate({ params: orderItemIdParamsSchema })
   @DocsOrderItemGetUnique()
+  @OrderItemErrors(404)
   async getUnique(
     @Client() client: Owner,
     @Param("orderItemId") orderItemId: string
@@ -102,6 +103,7 @@ export class OrderItemController {
     body: updateOrderItemPayloadSchema,
   })
   @DocsOrderItemUpdate()
+  @OrderItemErrors(404)
   async partialUpdate(
     @Client() client: Owner,
     @Param("orderItemId") orderItemId: string,
@@ -137,7 +139,7 @@ export class OrderItemController {
   @Authorize(OrderItemAccessGuard)
   @Validate({ params: orderItemIdParamsSchema })
   @HttpCode(204)
-  @DocsOrderItemDelete()
+  @OrderItemErrors(404)
   async delete(
     @Client() client: Owner,
     @Param("orderItemId") orderItemId: string,
