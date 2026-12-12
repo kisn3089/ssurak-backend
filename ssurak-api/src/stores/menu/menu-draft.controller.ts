@@ -8,9 +8,8 @@ import {
   Patch,
   Post,
   UploadedFiles,
-  UseGuards,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { ApiTags } from "@nestjs/swagger";
 import type { Owner } from "@ssurak/db";
 import {
   menuDraftListResponseSchema,
@@ -19,7 +18,6 @@ import {
   storeIdParamsSchema,
   updateMenuDraftPayloadSchema,
 } from "@ssurak/schema";
-import { JwtAuthGuard } from "src/auth/guards/jwt-auth.guard";
 import { Client } from "src/decorators/client.decorator";
 import {
   DocsMenuDraftCreate,
@@ -38,23 +36,25 @@ import {
   MAX_OCR_FILE_SIZE_MB,
 } from "src/storage/storage.constants";
 import { StoreAccessGuard } from "src/utils/guards/store-access.guard";
-import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import { MenuDraftService } from "./menu-draft.service";
+import { JwtAuth } from "src/decorators/auth.decorator";
+import { Validate } from "src/decorators/validate.decorator";
+import { MenuDraftErrors } from "src/docs/menuDraft.docs";
 
 @ApiTags("Menu")
-@ApiBearerAuth()
 @Controller(":storeId/menus/drafts")
-@UseGuards(JwtAuthGuard, StoreAccessGuard)
+@JwtAuth(StoreAccessGuard)
 export class MenuDraftController {
   constructor(private readonly menuDraftService: MenuDraftService) {}
 
   @Post()
-  @UseGuards(ZodValidation({ params: storeIdParamsSchema }))
+  @Validate({ params: storeIdParamsSchema })
   @ImageUpload({
     maxFileSizeMb: MAX_OCR_FILE_SIZE_MB,
     maxCount: MAX_OCR_FILE_COUNT,
   })
   @DocsMenuDraftCreate()
+  @MenuDraftErrors(400, 413, 422, 429, 503)
   async create(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -78,8 +78,9 @@ export class MenuDraftController {
   }
 
   @Get()
-  @UseGuards(ZodValidation({ params: storeIdParamsSchema }))
+  @Validate({ params: storeIdParamsSchema })
   @DocsMenuDraftGetList()
+  @MenuDraftErrors(503)
   async list(
     @Client() client: Owner,
     @Param("storeId") storeId: string
@@ -90,8 +91,9 @@ export class MenuDraftController {
   }
 
   @Get(":draftId")
-  @UseGuards(ZodValidation({ params: storeIdAndDraftIdParamsSchema }))
+  @Validate({ params: storeIdAndDraftIdParamsSchema })
   @DocsMenuDraftGetUnique()
+  @MenuDraftErrors(400, 404, 503)
   async unique(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -107,13 +109,12 @@ export class MenuDraftController {
   }
 
   @Patch(":draftId")
-  @UseGuards(
-    ZodValidation({
-      params: storeIdAndDraftIdParamsSchema,
-      body: updateMenuDraftPayloadSchema,
-    })
-  )
+  @Validate({
+    params: storeIdAndDraftIdParamsSchema,
+    body: updateMenuDraftPayloadSchema,
+  })
   @DocsMenuDraftUpdate()
+  @MenuDraftErrors(400, 404, 503)
   async updateItems(
     @Client() client: Owner,
     @Param("storeId") storeId: string,

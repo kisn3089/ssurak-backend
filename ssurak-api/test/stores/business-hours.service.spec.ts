@@ -79,6 +79,9 @@ describe("BusinessHoursService — 영업일 경계 위반 details", () => {
       dayOfWeek: 3,
       openMinute: 120,
     });
+    expect(response.message).toBe(
+      "수요일 영업시간(02:00~22:00)이 영업일 경계를 벗어납니다. 오픈은 05:00 이후, 마감은 다음 날 05:00 이전으로 설정해 주세요."
+    );
   });
 
   it("특별 영업시간은 요일이 없으므로 시각만 담는다", async () => {
@@ -92,5 +95,8 @@ describe("BusinessHoursService — 영업일 경계 위반 details", () => {
 
     expect(response.details).toMatchObject({ cutoff: 300, openMinute: 120 });
     expect(response.details).not.toHaveProperty("dayOfWeek");
+    expect(response.message).toBe(
+      "특별 영업시간(02:00~10:00)이 영업일 경계를 벗어납니다. 오픈은 05:00 이후, 마감은 다음 날 05:00 이전으로 설정해 주세요."
+    );
   });
 });

@@ -1,12 +1,10 @@
 import { NestFactory } from "@nestjs/core";
 import { ConfigService } from "@nestjs/config";
-import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
-import { cleanupOpenApiDoc } from "nestjs-zod";
 import cookieParser from "cookie-parser";
 import { AppModule } from "./app/app.module";
-import { COOKIE_TABLE } from "@ssurak/db/constants";
 import { RedisIoAdapter } from "./realtime/redis-io.adapter";
 import { PRIVATE_HOST_ORIGIN } from "./realtime/realtime.constants";
+import { setupSwagger } from "./swagger";
 
 // BigInt serialization for JSON responses
 BigInt.prototype.toJSON = function (this: bigint) {
@@ -44,28 +42,7 @@ async function bootstrap() {
   ioAdapter.connectToRedis();
   app.useWebSocketAdapter(ioAdapter);
 
-  // Swagger 설정
-  const config = new DocumentBuilder()
-    .setTitle("ssurak API")
-    .setDescription("ssurak 테이블 오더 시스템 API 문서")
-    .setVersion("1.0")
-    .addBearerAuth()
-    .addCookieAuth(
-      COOKIE_TABLE.REFRESH,
-      {
-        type: "apiKey",
-        in: "cookie",
-        name: COOKIE_TABLE.REFRESH,
-      },
-      COOKIE_TABLE.REFRESH
-    )
-    .build();
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup("docs", app, cleanupOpenApiDoc(document), {
-    swaggerOptions: {
-      withCredentials: true,
-    },
-  });
+  await setupSwagger(app);
 
   // SIGTERM/SIGINT에 onModuleDestroy를 태워 Prisma 커넥션을 실제로 닫는다.
   // 이게 없으면 컨테이너가 죽어도 훅이 안 돌아 세션 정리가 TCP 단절 타이밍에 맡겨진다.

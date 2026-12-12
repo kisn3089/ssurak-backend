@@ -11,7 +11,8 @@ export const draftIdSchema = z
   .regex(
     new RegExp(`^[A-Za-z0-9_-]{${DRAFT_ID_LENGTH}}$`),
     "draftId 형식이 올바르지 않습니다."
-  );
+  )
+  .describe("메뉴 초안 고유 ID");
 
 export const storeIdAndDraftIdParamsSchema = storeIdParamsSchema.merge(
   z.object({ draftId: draftIdSchema }).strict()

@@ -200,8 +200,12 @@ export type ClosureRangeQuery = z.infer<typeof closureRangeQuerySchema>;
 /** 조회 구간. 생략하면 서비스가 오늘부터 90일을 기본값으로 쓴다. */
 export const closureRangeQuerySchema = z
   .object({
-    from: businessDateSchema.optional(),
-    to: businessDateSchema.optional(),
+    from: businessDateSchema
+      .optional()
+      .describe("조회 시작일 (YYYY-MM-DD). 생략하면 오늘 영업일"),
+    to: businessDateSchema
+      .optional()
+      .describe("조회 종료일 (YYYY-MM-DD). 생략하면 시작일 + 90일"),
   })
   .strict()
   .superRefine((range, ctx) => {

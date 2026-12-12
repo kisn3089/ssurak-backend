@@ -10,6 +10,12 @@ import { isAdmin } from "../isAdmin";
  */
 @Injectable()
 export class AdminRoleGuard extends AccessGuard {
+  protected readonly resource = null;
+
+  protected forbiddenMessage(): string {
+    return "관리자만 할 수 있는 작업입니다.";
+  }
+
   protected proofCanAccess(user: PrivateRequestUser): AccessResult {
     return isAdmin(user.jwt.role) ? "GRANTED" : "FORBIDDEN";
   }

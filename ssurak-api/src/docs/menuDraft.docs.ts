@@ -3,7 +3,6 @@ import {
   ApiBody,
   ApiConsumes,
   ApiOperation,
-  ApiParam,
   ApiResponse,
 } from "@nestjs/swagger";
 import {
@@ -11,14 +10,21 @@ import {
   MAX_OCR_FILE_COUNT,
   MAX_OCR_FILE_SIZE_MB,
 } from "src/storage/storage.constants";
-import { BulkCreateMenusPayloadDto } from "src/dto/request/menu.dto";
-import { UpdateMenuDraftPayloadDto } from "src/dto/request/menuDraft.dto";
 import {
   MenuDraftListResponseDto,
   MenuDraftResponseDto,
 } from "src/dto/response/menuDraft.dto";
 import { PublicMenuDto } from "src/dto/response/menu.dto";
-import { paramsDocs } from "./params.docs";
+import { createApiErrors } from "src/decorators/api-errors.decorator";
+
+export const MenuDraftErrors = createApiErrors({
+  400: "지원하지 않는 이미지",
+  404: "매장·카테고리를 찾을 수 없거나, 초안이 만료됨",
+  413: "파일이 12MB를 초과함",
+  422: "사진에서 메뉴를 읽지 못함(메뉴판이 아닌 사진 등)",
+  429: "점주별 인식 횟수 초과(창 길이·상한은 응답의 `rateWindowHours`·`rateLimit` 참고), 또는 업스트림 사용량 제한",
+  503: "인식 시간 초과, 업스트림 일시 장애, 초안 저장소 장애. 재시도 대상",
+});
 
 /** 세 엔드포인트가 같은 수명 규칙을 설명해야 해서 한 곳에 둔다. */
 const LIFECYCLE =
@@ -74,33 +80,6 @@ const meta = {
       "대표 사진은 등록 후 개별 수정으로 붙인다.",
     ok: { status: 201, description: "등록된 메뉴 목록(요청 순서 유지)" },
   },
-  badRequest: {
-    status: 400,
-    description: "잘못된 요청 / 지원하지 않는 이미지",
-  },
-  unauthorized: { status: 401, description: "인증되지 않은 요청" },
-  notFound: {
-    status: 404,
-    description: "매장·카테고리를 찾을 수 없거나, 초안이 만료됨",
-  },
-  payloadTooLarge: {
-    status: 413,
-    description: `파일이 ${MAX_OCR_FILE_SIZE_MB}MB를 초과함`,
-  },
-  unprocessable: {
-    status: 422,
-    description: "사진에서 메뉴를 읽지 못함(메뉴판이 아닌 사진 등)",
-  },
-  tooManyRequests: {
-    status: 429,
-    description:
-      "점주별 인식 횟수 초과(창 길이·상한은 응답의 `rateWindowHours`·`rateLimit` 참고), 또는 업스트림 사용량 제한",
-  },
-  unavailable: {
-    status: 503,
-    description:
-      "인식 시간 초과, 업스트림 일시 장애, 초안 저장소 장애. 재시도 대상",
-  },
 };
 
 export const DocsMenuDraftCreate = () =>
@@ -109,7 +88,6 @@ export const DocsMenuDraftCreate = () =>
       summary: meta.create.summary,
       description: meta.create.description,
     }),
-    ApiParam(paramsDocs.storeId),
     ApiConsumes("multipart/form-data"),
     ApiBody({
       schema: {
@@ -126,13 +104,7 @@ export const DocsMenuDraftCreate = () =>
         required: [FILE_FIELD_NAME],
       },
     }),
-    ApiResponse({ ...meta.create.ok, type: MenuDraftResponseDto }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
-    ApiResponse(meta.payloadTooLarge),
-    ApiResponse(meta.unprocessable),
-    ApiResponse(meta.tooManyRequests),
-    ApiResponse(meta.unavailable)
+    ApiResponse({ ...meta.create.ok, type: MenuDraftResponseDto })
   );
 
 export const DocsMenuDraftGetList = () =>
@@ -141,10 +113,7 @@ export const DocsMenuDraftGetList = () =>
       summary: meta.list.summary,
       description: meta.list.description,
     }),
-    ApiParam(paramsDocs.storeId),
-    ApiResponse({ ...meta.list.ok, type: MenuDraftListResponseDto }),
-    ApiResponse(meta.unauthorized),
-    ApiResponse(meta.unavailable)
+    ApiResponse({ ...meta.list.ok, type: MenuDraftListResponseDto })
   );
 
 export const DocsMenuDraftGetUnique = () =>
@@ -153,13 +122,7 @@ export const DocsMenuDraftGetUnique = () =>
       summary: meta.unique.summary,
       description: meta.unique.description,
     }),
-    ApiParam(paramsDocs.storeId),
-    ApiParam(paramsDocs.draftId),
-    ApiResponse({ ...meta.unique.ok, type: MenuDraftResponseDto }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
-    ApiResponse(meta.notFound),
-    ApiResponse(meta.unavailable)
+    ApiResponse({ ...meta.unique.ok, type: MenuDraftResponseDto })
   );
 
 export const DocsMenuDraftUpdate = () =>
@@ -168,14 +131,7 @@ export const DocsMenuDraftUpdate = () =>
       summary: meta.update.summary,
       description: meta.update.description,
     }),
-    ApiParam(paramsDocs.storeId),
-    ApiParam(paramsDocs.draftId),
-    ApiBody({ type: UpdateMenuDraftPayloadDto }),
-    ApiResponse({ ...meta.update.ok, type: MenuDraftResponseDto }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
-    ApiResponse(meta.notFound),
-    ApiResponse(meta.unavailable)
+    ApiResponse({ ...meta.update.ok, type: MenuDraftResponseDto })
   );
 
 export const DocsMenuBulkCreate = () =>
@@ -184,10 +140,5 @@ export const DocsMenuBulkCreate = () =>
       summary: meta.bulk.summary,
       description: meta.bulk.description,
     }),
-    ApiParam(paramsDocs.storeId),
-    ApiBody({ type: BulkCreateMenusPayloadDto }),
-    ApiResponse({ ...meta.bulk.ok, type: [PublicMenuDto] }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
-    ApiResponse(meta.notFound)
+    ApiResponse({ ...meta.bulk.ok, type: [PublicMenuDto] })
   );

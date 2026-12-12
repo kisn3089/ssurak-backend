@@ -4,24 +4,25 @@ import {
   ArgumentsHost,
   HttpStatus,
   HttpException,
-  BadRequestException,
 } from "@nestjs/common";
 import { Exception } from "@ssurak/schema";
 import { Prisma } from "@ssurak/db";
 import { Request, Response } from "express";
-
-type Replace<
-  S extends string,
-  From extends string,
-  To extends string,
-> = S extends `${infer Start}${From}${infer End}`
-  ? `${Start}${To}${Replace<End, From, To>}`
-  : S;
-
-type ReturnHttpCode<T extends Record<string, string>> =
-  Uppercase<Replace<T[keyof T], " ", "_">> | "HTTP_EXCEPTION";
-
-type ReplacedString<T extends string> = Uppercase<Replace<T, " ", "_">>;
+import {
+  defaultStatusMessage,
+  httpStatusCode,
+  httpStatusName,
+  isFrameworkDefaultMessage,
+  isRouteNotFoundMessage,
+  ROUTE_NOT_FOUND_MESSAGE,
+} from "./http-status-messages";
+import {
+  foreignKeyConstraintMessage,
+  foreignKeyParent,
+  recordNotFoundMessage,
+  toModelName,
+  uniqueConstraintMessage,
+} from "./prisma-constraint-messages";
 
 type HttpExceptionBody = {
   message?: string | string[];
@@ -30,259 +31,184 @@ type HttpExceptionBody = {
   details?: unknown;
 };
 
+/**
+ * body-parser(express.json)가 던지는 오류. HttpException이 아니지만 status와 type을 가진다.
+ * 잘못된 JSON이나 너무 큰 본문이 여기에 해당한다.
+ */
+type BodyParserError = { status: number; type: string };
+
+const BODY_PARSER_MESSAGES: Record<string, string> = {
+  "entity.parse.failed":
+    "요청 본문의 JSON 형식이 올바르지 않습니다. 입력한 내용을 확인해 주세요.",
+  "entity.too.large":
+    "요청 본문이 너무 큽니다. 크기를 줄여 다시 시도해 주세요.",
+};
+
+type Context = { path: string; timestamp: string; method?: string };
+
+/**
+ * 모든 오류 응답을 `Exception` 형태로 통일한다.
+ *
+ * 응답의 `message`는 **사용자에게 그대로 보여줄 수 있는 한국어 문장**이어야 한다.
+ * 프론트는 이 문장을 그대로 노출하고, 동작을 바꿔야 할 때만 `code`로 분기한다.
+ * 그래서 이 필터는 DB 식별자·영어 기본 문구처럼 사용자에게 의미 없는 메시지가 새지 않도록
+ * Prisma 제약 위반과 프레임워크 기본 예외를 의미 있는 문장으로 바꿔 내보낸다.
+ */
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost) {
-    const ctx = host.switchToHttp();
-    const response = ctx.getResponse<Response>();
-    const request = ctx.getRequest<Request>();
+    const httpContext = host.switchToHttp();
+    const response = httpContext.getResponse<Response>();
+    const request = httpContext.getRequest<Request>();
 
-    const path = request.url;
-    const timestamp = new Date().toISOString();
+    const context: Context = {
+      path: request.url,
+      timestamp: new Date().toISOString(),
+      method: request.method,
+    };
 
+    const body = this.toException(exception, context);
+    return response.status(body.status).json(body);
+  }
+
+  private toException(exception: unknown, context: Context): Exception {
     if (exception instanceof Prisma.PrismaClientKnownRequestError) {
-      const retrievedPrismaException = this.findPrismaException(
-        exception,
-        request,
-        {
-          path,
-          timestamp,
-        }
-      );
-      return response
-        .status(retrievedPrismaException.status)
-        .json(retrievedPrismaException);
+      return this.fromPrismaException(exception, context);
     }
 
     if (exception instanceof HttpException) {
-      const retrievedHttpException = this.findHttpException(exception, {
-        path,
-        timestamp,
+      return this.fromHttpException(exception, context);
+    }
+
+    if (this.isBodyParserError(exception)) {
+      return this.build(exception.status, context, {
+        message:
+          BODY_PARSER_MESSAGES[exception.type] ??
+          defaultStatusMessage(exception.status),
       });
-      return response
-        .status(retrievedHttpException.status)
-        .json(retrievedHttpException);
     }
 
     console.error("Unknown exception caught:", exception);
-    const unknownException: Exception = {
-      status: HttpStatus.INTERNAL_SERVER_ERROR,
-      error: "Internal Server Error",
-      message: "Internal server error",
+    return this.build(HttpStatus.INTERNAL_SERVER_ERROR, context, {
       code: "INTERNAL_SERVER_ERROR",
-      path,
-      timestamp,
-    };
-    return response.status(unknownException.status).json(unknownException);
+    });
   }
 
-  private findPrismaException(
+  private fromPrismaException(
     exception: Prisma.PrismaClientKnownRequestError,
-    request: Request,
-    ctx: { path: string; timestamp: string }
+    context: Context
   ): Exception {
     switch (exception.code) {
-      case "P2002": {
-        // Unique constraint violation
-        const exceptionFields = exception.meta?.target as string | string[];
-        const fieldName = Array.isArray(exceptionFields)
-          ? exceptionFields.join(", ")
-          : exceptionFields;
-
-        const translatedFieldName = this.translateFieldName(fieldName);
-
-        return {
-          status: HttpStatus.CONFLICT,
-          error: "Conflict",
-          message: `이미 사용 중인 ${translatedFieldName} 입니다.`,
+      // Unique constraint violation
+      case "P2002":
+        return this.build(HttpStatus.CONFLICT, context, {
           code: "UNIQUE_CONSTRAINT_VIOLATION",
-          path: ctx.path,
-          timestamp: ctx.timestamp,
-        };
-      }
+          message: uniqueConstraintMessage(exception.meta?.target),
+        });
 
       // Record not found
       case "P2025": {
-        const extractedModelName = this.extractModelName(exception.meta);
-        const extractedUrl = this.extractUrl(request.url);
-        return {
-          status: HttpStatus.NOT_FOUND,
-          error: "Not Found",
-          message: extractedUrl
-            ? `${this.translateFieldName(extractedModelName)} ID ${extractedUrl}를 찾을 수 없습니다.`
-            : `해당 ${this.translateFieldName(extractedModelName)}를 찾을 수 없습니다.`,
+        const resource = toModelName(exception.meta?.modelName);
+        return this.build(HttpStatus.NOT_FOUND, context, {
           code: "RESOURCE_NOT_FOUND",
-          path: ctx.path,
-          timestamp: ctx.timestamp,
-          details: {
-            resource: extractedModelName,
-            prismaCode: exception.code,
-          },
-        };
+          message: recordNotFoundMessage(resource),
+          details: { resource, prismaCode: exception.code },
+        });
       }
 
+      // Foreign key constraint failed
       case "P2003": {
-        // Foreign key constraint failed
-        const exceptionFieldName = exception.meta?.field_name as string;
-        return {
-          status: HttpStatus.BAD_REQUEST,
-          error: "Bad Request",
-          message: exceptionFieldName
-            ? `유효하지 않은 ${exceptionFieldName} 값입니다.`
-            : "유효하지 않은 데이터입니다.",
+        const fieldName = exception.meta?.field_name;
+        return this.build(HttpStatus.BAD_REQUEST, context, {
           code: "FOREIGN_KEY_CONSTRAINT_VIOLATION",
-          path: ctx.path,
-          timestamp: ctx.timestamp,
-        };
+          message: foreignKeyConstraintMessage(fieldName, context.method),
+          details: { resource: foreignKeyParent(fieldName) },
+        });
       }
 
-      default: {
-        return {
-          status: HttpStatus.BAD_REQUEST,
-          error: "Bad Request",
-          message: "데이터 처리 중 오류가 발생했습니다.",
+      default:
+        return this.build(HttpStatus.BAD_REQUEST, context, {
           code: "PRISMA_ERROR",
-          path: ctx.path,
-          timestamp: ctx.timestamp,
+          message:
+            "데이터를 처리하는 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.",
           details: { prismaCode: exception.code },
-        };
-      }
+        });
     }
   }
 
-  private findHttpException(
+  private fromHttpException(
     exception: HttpException,
-    ctx: { path: string; timestamp: string }
+    context: Context
   ): Exception {
     const status = exception.getStatus();
     const res = exception.getResponse();
 
     if (typeof res === "string") {
-      return {
-        status,
-        error: this.httpErrorName(status),
-        message: res,
-        code: this.httpCode(status),
-        path: ctx.path,
-        timestamp: ctx.timestamp,
-      };
+      return this.build(status, context, {
+        message: this.userFacingMessage(res, status),
+      });
     }
 
     if (!this.isHttpExceptionBody(res)) {
-      return {
-        status,
-        error: this.httpErrorName(status),
-        message: "요청 처리 중 오류가 발생했습니다.",
-        code: this.httpCode(status),
-        path: ctx.path,
-        timestamp: ctx.timestamp,
-      };
+      return this.build(status, context, {});
     }
 
-    // ValidationPipe의 BadRequestException 포맷 표준화
-    if (
-      exception instanceof BadRequestException &&
-      Array.isArray(res.message)
-    ) {
-      return {
-        status,
-        error: res.error ?? "Bad Request",
-        message: res.message, // string[]
-        code: res.code ?? "VALIDATION_FAILED",
-        path: ctx.path,
-        timestamp: ctx.timestamp,
-        details: res.details,
-      };
-    }
+    return this.build(status, context, {
+      error: res.error,
+      code: res.code,
+      message: this.userFacingMessage(this.firstMessage(res.message), status),
+      details: res.details,
+    });
+  }
 
+  /** class-validator 형식(string[])이 섞여 와도 프론트가 다루는 message는 항상 한 문장이다. */
+  private firstMessage(message: string | string[] | undefined) {
+    return Array.isArray(message) ? message[0] : message;
+  }
+
+  private userFacingMessage(
+    message: string | undefined,
+    status: number
+  ): string {
+    if (!message) return defaultStatusMessage(status);
+    if (isRouteNotFoundMessage(message)) return ROUTE_NOT_FOUND_MESSAGE;
+    if (isFrameworkDefaultMessage(message, status)) {
+      return defaultStatusMessage(status);
+    }
+    return message;
+  }
+
+  private build(
+    status: number,
+    context: Context,
+    fields: Partial<Pick<Exception, "error" | "code" | "details">> & {
+      message?: string;
+    }
+  ): Exception {
     return {
       status,
-      error: res.error ?? this.httpErrorName(status),
-      message: res.message ?? "요청 처리 중 오류가 발생했습니다.",
-      code: res.code ?? this.httpCode(status),
-      path: ctx.path,
-      timestamp: ctx.timestamp,
-      details: res.details,
+      error: fields.error ?? httpStatusName(status),
+      message: fields.message ?? defaultStatusMessage(status),
+      code: fields.code ?? httpStatusCode(status),
+      path: context.path,
+      timestamp: context.timestamp,
+      ...(fields.details !== undefined && { details: fields.details }),
     };
-  }
-
-  private readonly httpErrorStatusRecord = {
-    [HttpStatus.BAD_REQUEST]: "Bad Request", // 400
-    [HttpStatus.UNAUTHORIZED]: "Unauthorized", // 401
-    [HttpStatus.FORBIDDEN]: "Forbidden", // 403
-    [HttpStatus.NOT_FOUND]: "Not Found", // 404
-    [HttpStatus.REQUEST_TIMEOUT]: "Request Timeout", // 408
-    [HttpStatus.CONFLICT]: "Conflict", // 409
-    419: "Authentication Timeout",
-  } as const;
-
-  private isHttpErrorStatus(
-    status: number
-  ): status is keyof typeof this.httpErrorStatusRecord {
-    return status in this.httpErrorStatusRecord;
-  }
-
-  private httpErrorName(status: number) {
-    if (this.isHttpErrorStatus(status)) {
-      const httpName = this.httpErrorStatusRecord[status];
-      return httpName;
-    }
-    console.warn("not defined error status: ", status);
-    return "Error";
-  }
-
-  /** Bad Request -> BAD_REQUEST */
-  private httpCode(
-    status: number
-  ): ReturnHttpCode<typeof this.httpErrorStatusRecord> {
-    if (this.isHttpErrorStatus(status)) {
-      const errorName = this.httpErrorStatusRecord[status];
-      return errorName.toUpperCase().replace(/ /g, "_") as ReplacedString<
-        typeof errorName
-      >;
-    }
-    return "HTTP_EXCEPTION";
   }
 
   private isHttpExceptionBody(res: object): res is HttpExceptionBody {
     return "message" in res;
   }
 
-  private extractModelName(
-    meta: { modelName?: string; cause?: string } | undefined
-  ): string {
-    // Prisma meta에서 모델 이름 추출 (예: "Admin", "Owner" 등)
-    const modelName = meta?.modelName || meta?.cause || "unknown model";
-    return modelName;
-  }
-
-  private extractUrl(url: string): string | null {
-    // CUID 형식 추출 (소문자 영숫자, 일반적으로 25자)
-    const match = url.match(/\/([a-z0-9]{20,})(?:[/?]|$)/);
-    return match ? match[1] : null;
-  }
-
-  private translateFieldName(fieldName: string | undefined): string {
-    // 필드명을 한국어로 번역
-    const translateKoreanRecord: Record<string, string> = {
-      admin_email_key: "이메일",
-      owner_email_key: "이메일",
-      category_store_id_name_key: "카테고리 이름",
-      // domain models
-      Admin: "관리자",
-      Owner: "매니저",
-      Store: "매장",
-      Category: "카테고리",
-      Table: "테이블",
-      QRCode: "QR 코드",
-      CartItem: "장바구니 항목",
-      Menu: "메뉴",
-      Order: "주문",
-      OrderItem: "주문 항목",
-      TableSession: "테이블 세션",
-    };
+  private isBodyParserError(exception: unknown): exception is BodyParserError {
     return (
-      translateKoreanRecord[fieldName || ""] || fieldName || "unkown model"
+      typeof exception === "object" &&
+      exception !== null &&
+      "status" in exception &&
+      typeof exception.status === "number" &&
+      "type" in exception &&
+      typeof exception.type === "string" &&
+      exception.type.startsWith("entity.")
     );
   }
 }

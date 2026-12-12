@@ -8,9 +8,8 @@ import {
   Patch,
   Post,
   Put,
-  UseGuards,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { ApiTags } from "@nestjs/swagger";
 import type { Owner } from "@ssurak/db";
 import {
   createMenuOptionPayloadSchema,
@@ -23,7 +22,6 @@ import {
   updateMenuOptionPayloadSchema,
   updateOptionChoicePayloadSchema,
 } from "@ssurak/schema";
-import { JwtAuthGuard } from "src/auth/guards/jwt-auth.guard";
 import { Client } from "src/decorators/client.decorator";
 import {
   DocsMenuOptionCreate,
@@ -32,10 +30,8 @@ import {
   DocsMenuOptionGetUnique,
   DocsMenuOptionReorder,
   DocsMenuOptionUpdate,
-  DocsOptionChoiceCreate,
   DocsOptionChoiceDelete,
   DocsOptionChoiceGetList,
-  DocsOptionChoiceGetUnique,
   DocsOptionChoiceReorder,
   DocsOptionChoiceUpdate,
 } from "src/docs/menuOption.docs";
@@ -52,9 +48,11 @@ import {
   PublicOptionChoiceDto,
 } from "src/dto/response/menuOption.dto";
 import { StoreAccessGuard } from "src/utils/guards/store-access.guard";
-import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import { MenuOptionChoiceService } from "./menu-option-choice.service";
 import { MenuOptionService } from "./menu-option.service";
+import { JwtAuth } from "src/decorators/auth.decorator";
+import { Validate } from "src/decorators/validate.decorator";
+import { MenuOptionErrors } from "src/docs/menuOption.docs";
 
 /**
  * 메뉴 옵션·선택지 관리.
@@ -64,9 +62,8 @@ import { MenuOptionService } from "./menu-option.service";
  * 옵션만 바뀌었을 때 메뉴 캐시까지 무효화하지 않기 위한 분리다.
  */
 @ApiTags("Menu Option")
-@ApiBearerAuth()
 @Controller(":storeId")
-@UseGuards(JwtAuthGuard, StoreAccessGuard)
+@JwtAuth(StoreAccessGuard)
 export class MenuOptionController {
   constructor(
     private readonly menuOptionService: MenuOptionService,
@@ -74,8 +71,9 @@ export class MenuOptionController {
   ) {}
 
   @Get("menus/:menuId/options")
-  @UseGuards(ZodValidation({ params: storeIdAndMenuIdParamsSchema }))
+  @Validate({ params: storeIdAndMenuIdParamsSchema })
   @DocsMenuOptionGetList()
+  @MenuOptionErrors(404)
   async optionList(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -91,13 +89,12 @@ export class MenuOptionController {
   }
 
   @Post("menus/:menuId/options")
-  @UseGuards(
-    ZodValidation({
-      params: storeIdAndMenuIdParamsSchema,
-      body: createMenuOptionPayloadSchema,
-    })
-  )
+  @Validate({
+    params: storeIdAndMenuIdParamsSchema,
+    body: createMenuOptionPayloadSchema,
+  })
   @DocsMenuOptionCreate()
+  @MenuOptionErrors(400, 404, 409)
   async createOption(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -115,13 +112,14 @@ export class MenuOptionController {
   }
 
   @Put("menus/:menuId/options/reorder")
-  @UseGuards(
-    ZodValidation({
-      params: storeIdAndMenuIdParamsSchema,
-      body: reorderMenuOptionsPayloadSchema,
-    })
-  )
+  @Validate({
+    params: storeIdAndMenuIdParamsSchema,
+    body: reorderMenuOptionsPayloadSchema,
+  })
   @DocsMenuOptionReorder()
+  @MenuOptionErrors(400, 404, {
+    409: "요청한 목록이 현재 집합과 불일치(stale 목록), 또는 같은 매장의 다른 정렬 변경이 처리 중(REORDER_IN_PROGRESS)",
+  })
   async reorderOptions(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -139,8 +137,9 @@ export class MenuOptionController {
   }
 
   @Get("options/:optionId")
-  @UseGuards(ZodValidation({ params: storeIdAndOptionIdParamsSchema }))
+  @Validate({ params: storeIdAndOptionIdParamsSchema })
   @DocsMenuOptionGetUnique()
+  @MenuOptionErrors(404)
   async optionUnique(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -156,13 +155,12 @@ export class MenuOptionController {
   }
 
   @Patch("options/:optionId")
-  @UseGuards(
-    ZodValidation({
-      params: storeIdAndOptionIdParamsSchema,
-      body: updateMenuOptionPayloadSchema,
-    })
-  )
+  @Validate({
+    params: storeIdAndOptionIdParamsSchema,
+    body: updateMenuOptionPayloadSchema,
+  })
   @DocsMenuOptionUpdate()
+  @MenuOptionErrors(400, 404, 409)
   async updateOption(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -181,8 +179,9 @@ export class MenuOptionController {
 
   @Delete("options/:optionId")
   @HttpCode(204)
-  @UseGuards(ZodValidation({ params: storeIdAndOptionIdParamsSchema }))
+  @Validate({ params: storeIdAndOptionIdParamsSchema })
   @DocsMenuOptionDelete()
+  @MenuOptionErrors(404)
   async deleteOption(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -192,8 +191,9 @@ export class MenuOptionController {
   }
 
   @Get("options/:optionId/choices")
-  @UseGuards(ZodValidation({ params: storeIdAndOptionIdParamsSchema }))
+  @Validate({ params: storeIdAndOptionIdParamsSchema })
   @DocsOptionChoiceGetList()
+  @MenuOptionErrors(404)
   async choiceList(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -208,15 +208,16 @@ export class MenuOptionController {
     return choices.map((choice) => PublicOptionChoiceDto.schema.parse(choice));
   }
 
-  /** "reorder"가 선택지 ID로 잡히지 않도록 :choiceId 라우트보다 먼저 선언한다. */
+  // "reorder"가 선택지 ID로 잡히지 않도록 :choiceId 라우트보다 먼저 선언한다.
   @Put("options/:optionId/choices/reorder")
-  @UseGuards(
-    ZodValidation({
-      params: storeIdAndOptionIdParamsSchema,
-      body: reorderOptionChoicesPayloadSchema,
-    })
-  )
+  @Validate({
+    params: storeIdAndOptionIdParamsSchema,
+    body: reorderOptionChoicesPayloadSchema,
+  })
   @DocsOptionChoiceReorder()
+  @MenuOptionErrors(400, 404, {
+    409: "요청한 목록이 현재 집합과 불일치(stale 목록), 또는 같은 매장의 다른 정렬 변경이 처리 중(REORDER_IN_PROGRESS)",
+  })
   async reorderChoices(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -235,14 +236,13 @@ export class MenuOptionController {
     );
   }
 
+  /** 옵션 선택지 추가 */
   @Post("options/:optionId/choices")
-  @UseGuards(
-    ZodValidation({
-      params: storeIdAndOptionIdParamsSchema,
-      body: createOptionChoicePayloadSchema,
-    })
-  )
-  @DocsOptionChoiceCreate()
+  @Validate({
+    params: storeIdAndOptionIdParamsSchema,
+    body: createOptionChoicePayloadSchema,
+  })
+  @MenuOptionErrors(400, 404, 409)
   async createChoice(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -259,9 +259,10 @@ export class MenuOptionController {
     return PublicOptionChoiceDto.schema.parse(created);
   }
 
+  /** 옵션 선택지 단건 조회 */
   @Get("choices/:choiceId")
-  @UseGuards(ZodValidation({ params: storeIdAndChoiceIdParamsSchema }))
-  @DocsOptionChoiceGetUnique()
+  @Validate({ params: storeIdAndChoiceIdParamsSchema })
+  @MenuOptionErrors(404)
   async choiceUnique(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -277,13 +278,12 @@ export class MenuOptionController {
   }
 
   @Patch("choices/:choiceId")
-  @UseGuards(
-    ZodValidation({
-      params: storeIdAndChoiceIdParamsSchema,
-      body: updateOptionChoicePayloadSchema,
-    })
-  )
+  @Validate({
+    params: storeIdAndChoiceIdParamsSchema,
+    body: updateOptionChoicePayloadSchema,
+  })
   @DocsOptionChoiceUpdate()
+  @MenuOptionErrors(400, 404, 409)
   async updateChoice(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -302,8 +302,11 @@ export class MenuOptionController {
 
   @Delete("choices/:choiceId")
   @HttpCode(204)
-  @UseGuards(ZodValidation({ params: storeIdAndChoiceIdParamsSchema }))
+  @Validate({ params: storeIdAndChoiceIdParamsSchema })
   @DocsOptionChoiceDelete()
+  @MenuOptionErrors(400, 404, {
+    409: "옵션의 마지막 선택지는 삭제할 수 없음(MENU_OPTION_LAST_CHOICE)",
+  })
   async deleteChoice(
     @Client() client: Owner,
     @Param("storeId") storeId: string,

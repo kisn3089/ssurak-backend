@@ -7,7 +7,6 @@ import {
   Param,
   Patch,
   Post,
-  UseGuards,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import type {
@@ -22,8 +21,6 @@ import {
   cartItemIdSchema,
   updateCartItemPayloadSchema,
 } from "@ssurak/schema";
-import { ZodValidation } from "src/utils/guards/zod-validation.guard";
-import { SessionAuth } from "src/utils/guards/table-session-auth.guard";
 import { Session } from "src/decorators/session.decorator";
 import { CartService } from "./carts.service";
 import {
@@ -38,25 +35,32 @@ import {
   DocsCustomerCartClear,
 } from "src/docs/cart.docs";
 import { CartEventsService } from "src/realtime/cart-events.service";
+import { TableSessionAuth } from "src/decorators/auth.decorator";
+import { Validate } from "src/decorators/validate.decorator";
+import { CartErrors } from "src/docs/cart.docs";
 
 @ApiTags("Customer Cart")
 @Controller("sessions/carts")
-@UseGuards(SessionAuth)
+@TableSessionAuth()
 export class CartController {
   constructor(
     private readonly cartService: CartService,
     private readonly cartEvents: CartEventsService
   ) {}
 
+  /** 장바구니 조회 */
   @Get()
   @DocsCustomerCartGet()
+  @CartErrors(404)
   async getCartList(@Session() session: SessionWithTable): Promise<Cart> {
     return this.cartService.getCart(session.sessionToken);
   }
 
+  /** 장바구니 항목 추가 */
   @Post()
-  @UseGuards(ZodValidation({ body: addCartItemPayloadSchema }))
+  @Validate({ body: addCartItemPayloadSchema })
   @DocsCustomerCartAddItem()
+  @CartErrors(503)
   async addItem(
     @Session() session: SessionWithTable,
     @Body() addCartItemPayload: CreateCartItemPayloadDto,
@@ -85,14 +89,14 @@ export class CartController {
     return { cart, notice };
   }
 
+  /** 장바구니 항목 수정 */
   @Patch(":cartItemId")
-  @UseGuards(
-    ZodValidation({
-      params: cartItemIdSchema,
-      body: updateCartItemPayloadSchema,
-    })
-  )
+  @Validate({
+    params: cartItemIdSchema,
+    body: updateCartItemPayloadSchema,
+  })
   @DocsCustomerCartUpdateItem()
+  @CartErrors(404, 503)
   async updateItem(
     @Session() session: SessionWithTable,
     @Param("cartItemId") cartItemId: string,
@@ -126,9 +130,11 @@ export class CartController {
     return { cart, notice };
   }
 
+  /** 장바구니 항목 삭제 */
   @Delete(":cartItemId")
-  @UseGuards(ZodValidation({ params: cartItemIdSchema }))
+  @Validate({ params: cartItemIdSchema })
   @DocsCustomerCartRemoveItem()
+  @CartErrors(404, 503)
   async removeItem(
     @Session() session: SessionWithTable,
     @Param("cartItemId") cartItemId: string,
@@ -155,6 +161,7 @@ export class CartController {
     return { cart, notice };
   }
 
+  /** 장바구니 전체 비우기 */
   @Delete()
   @DocsCustomerCartClear()
   async clearCart(

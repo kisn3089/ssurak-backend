@@ -7,9 +7,8 @@ import {
   Param,
   Patch,
   Post,
-  UseGuards,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { ApiTags } from "@nestjs/swagger";
 import {
   createOrderPayloadSchema,
   storeIdParamsSchema,
@@ -18,7 +17,6 @@ import {
   orderIdParamsSchema,
 } from "@ssurak/schema";
 import {
-  DocsOwnerOrderCancel,
   DocsOwnerOrderCreate,
   DocsOwnerOrderGetActiveSession,
   DocsOwnerOrderGetList,
@@ -36,7 +34,6 @@ import type {
   SyncNotice,
 } from "@ssurak/db";
 import { Client } from "src/decorators/client.decorator";
-import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import { OrdersService } from "./orders.service";
 import { OrderEventsService } from "src/realtime/order-events.service";
 import { StoreAccessGuard } from "src/utils/guards/store-access.guard";
@@ -44,28 +41,28 @@ import {
   CreateOrderPayloadDto,
   UpdateOrderPayloadDto,
 } from "src/dto/request/order.dto";
-import { JwtAuthGuard } from "src/auth/guards/jwt-auth.guard";
 import { OrderAccessGuard } from "src/utils/guards/order-access.guard";
 import { TableAccessGuard } from "src/utils/guards/table-access.guard";
 import { ORDER_STATUS_MESSAGE_MAP } from "./orders-status-notice-message.const";
+import { JwtAuth } from "src/decorators/auth.decorator";
+import { Validate } from "src/decorators/validate.decorator";
+import { Authorize } from "src/decorators/auth.decorator";
+import { OwnerOrderErrors } from "src/docs/ownerOrder.docs";
 
 @ApiTags("Order")
-@ApiBearerAuth()
 @Controller()
-@UseGuards(JwtAuthGuard)
+@JwtAuth()
 export class OrdersController {
   constructor(
     private readonly orderService: OrdersService,
     private readonly orderEvents: OrderEventsService
   ) {}
 
-  // ============================================================
-  // Store Orders
-  // ============================================================
-
-  /** store의 모든 테이블 + 활성 세션의 full 주문을 한 번에 조회 (주문 보드 부트스트랩) */
+  /** 매장 주문 보드 조회 */
+  // store의 모든 테이블 + 활성 세션의 full 주문을 한 번에 조회 (주문 보드 부트스트랩)
   @Get("stores/:storeId/board")
-  @UseGuards(StoreAccessGuard, ZodValidation({ params: storeIdParamsSchema }))
+  @Authorize(StoreAccessGuard)
+  @Validate({ params: storeIdParamsSchema })
   @DocsOwnerOrderGetBoard()
   async getOrderBoard(
     @Client() client: Owner,
@@ -74,9 +71,10 @@ export class OrdersController {
     return await this.orderService.getOrderBoard(client, storeId);
   }
 
-  /** store에 속한 모든 주문 조회 */
+  /** 매장 전체 주문 목록 조회 */
   @Get("stores/:storeId/orders")
-  @UseGuards(StoreAccessGuard, ZodValidation({ params: storeIdParamsSchema }))
+  @Authorize(StoreAccessGuard)
+  @Validate({ params: storeIdParamsSchema })
   @DocsOwnerOrderGetListByStore()
   async listByStore(
     @Client() client: Owner,
@@ -85,10 +83,12 @@ export class OrdersController {
     return await this.orderService.getOrdersByStore(storeId, client.id);
   }
 
-  /** 특정 주문 조회 */
+  /** 특정 주문 조회 (점주) */
   @Get(":orderId")
-  @UseGuards(OrderAccessGuard, ZodValidation({ params: orderIdParamsSchema }))
+  @Authorize(OrderAccessGuard)
+  @Validate({ params: orderIdParamsSchema })
   @DocsOwnerOrderGetUnique()
+  @OwnerOrderErrors(404)
   async unique(
     @Client() client: Owner,
     @Param("orderId") orderId: string
@@ -96,16 +96,15 @@ export class OrdersController {
     return await this.orderService.getOrderForOwner(orderId, client.id);
   }
 
-  /** 특정 주문 부분 수정 */
+  /** 주문 수정 (점주) */
   @Patch(":orderId")
-  @UseGuards(
-    OrderAccessGuard,
-    ZodValidation({
-      params: orderIdParamsSchema,
-      body: updateOrderPayloadSchema,
-    })
-  )
+  @Authorize(OrderAccessGuard)
+  @Validate({
+    params: orderIdParamsSchema,
+    body: updateOrderPayloadSchema,
+  })
   @DocsOwnerOrderUpdate()
+  @OwnerOrderErrors(404)
   async partialUpdate(
     @Client() client: Owner,
     @Param("orderId") orderId: string,
@@ -132,10 +131,11 @@ export class OrdersController {
     return order;
   }
 
-  /** 특정 주문 삭제(소프트) */
+  /** 주문 취소 (점주) */
   @Delete(":orderId")
-  @UseGuards(OrderAccessGuard, ZodValidation({ params: orderIdParamsSchema }))
-  @DocsOwnerOrderCancel()
+  @Authorize(OrderAccessGuard)
+  @Validate({ params: orderIdParamsSchema })
+  @OwnerOrderErrors(404)
   async cancel(
     @Client() client: Owner,
     @Param("orderId") orderId: string,
@@ -160,13 +160,10 @@ export class OrdersController {
     return order;
   }
 
-  // ============================================================
-  // Table Orders
-  // ============================================================
-
-  /** 테이블의 활성 세션(full 주문 포함)을 조회 */
+  /** 테이블 활성 세션 조회 (점주) */
   @Get("tables/:tableId/active-session")
-  @UseGuards(TableAccessGuard, ZodValidation({ params: tableIdParamsSchema }))
+  @Authorize(TableAccessGuard)
+  @Validate({ params: tableIdParamsSchema })
   @DocsOwnerOrderGetActiveSession()
   async getActiveSession(
     @Param("tableId") tableId: string
@@ -174,15 +171,13 @@ export class OrdersController {
     return await this.orderService.getActiveSessionWithOrders(tableId);
   }
 
-  /** table에 속한 주문 생성 */
+  /** 주문 생성 (점주) */
   @Post("tables/:tableId/orders")
-  @UseGuards(
-    TableAccessGuard,
-    ZodValidation({
-      params: tableIdParamsSchema,
-      body: createOrderPayloadSchema,
-    })
-  )
+  @Authorize(TableAccessGuard)
+  @Validate({
+    params: tableIdParamsSchema,
+    body: createOrderPayloadSchema,
+  })
   @DocsOwnerOrderCreate()
   async create(
     @Param("tableId") tableId: string,
@@ -211,9 +206,10 @@ export class OrdersController {
     return order;
   }
 
-  /** table에 속한 주문 조회 */
+  /** 주문 목록 조회 (점주) */
   @Get("tables/:tableId/orders")
-  @UseGuards(TableAccessGuard, ZodValidation({ params: tableIdParamsSchema }))
+  @Authorize(TableAccessGuard)
+  @Validate({ params: tableIdParamsSchema })
   @DocsOwnerOrderGetList()
   async listByTable(
     @Client() client: Owner,

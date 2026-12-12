@@ -1,13 +1,13 @@
 import { applyDecorators } from "@nestjs/common";
-import { ApiBody, ApiOperation, ApiParam, ApiResponse } from "@nestjs/swagger";
+import { ApiResponse } from "@nestjs/swagger";
 import { PublicOrderWithItemsDto } from "src/dto/response/order.dto";
 import { BoardTableDto } from "src/dto/response/table.dto";
 import { BoardTableSessionDto } from "src/dto/response/session.dto";
-import {
-  CreateOrderPayloadDto,
-  UpdateOrderPayloadDto,
-} from "src/dto/request/order.dto";
-import { paramsDocs } from "./params.docs";
+import { createApiErrors } from "src/decorators/api-errors.decorator";
+
+export const OwnerOrderErrors = createApiErrors({
+  404: "주문을 찾을 수 없음",
+});
 
 const meta = {
   create: {
@@ -44,88 +44,43 @@ const meta = {
     summary: "주문 수정 (점주)",
     ok: { status: 200, description: "주문 수정 성공" },
   },
-  cancel: {
-    summary: "주문 취소 (점주)",
-    ok: { status: 200, description: "주문 취소 성공" },
-  },
-  badRequest: { status: 400, description: "잘못된 요청" },
-  unauthorized: { status: 401, description: "인증되지 않은 요청" },
-  notFound: { status: 404, description: "주문을 찾을 수 없음" },
 };
 
 export const DocsOwnerOrderGetBoard = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.getBoard.summary }),
-    ApiParam(paramsDocs.storeId),
-    ApiResponse({ ...meta.getBoard.ok, type: [BoardTableDto] }),
-    ApiResponse(meta.unauthorized)
-  );
+  applyDecorators(ApiResponse({ ...meta.getBoard.ok, type: [BoardTableDto] }));
 
 export const DocsOwnerOrderGetListByStore = () =>
   applyDecorators(
-    ApiOperation({ summary: meta.getListByStore.summary }),
-    ApiParam(paramsDocs.storeId),
     ApiResponse({
       ...meta.getListByStore.ok,
       type: [PublicOrderWithItemsDto],
-    }),
-    ApiResponse(meta.unauthorized)
+    })
   );
 
 export const DocsOwnerOrderGetUnique = () =>
   applyDecorators(
-    ApiOperation({ summary: meta.getUnique.summary }),
-    ApiParam(paramsDocs.orderId),
-    ApiResponse({ ...meta.getUnique.ok, type: PublicOrderWithItemsDto }),
-    ApiResponse(meta.unauthorized),
-    ApiResponse(meta.notFound)
+    ApiResponse({ ...meta.getUnique.ok, type: PublicOrderWithItemsDto })
   );
 
 export const DocsOwnerOrderUpdate = () =>
   applyDecorators(
-    ApiOperation({ summary: meta.update.summary }),
-    ApiParam(paramsDocs.orderId),
-    ApiBody({ type: UpdateOrderPayloadDto }),
-    ApiResponse({ ...meta.update.ok, type: PublicOrderWithItemsDto }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
-    ApiResponse(meta.notFound)
-  );
-
-export const DocsOwnerOrderCancel = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.cancel.summary }),
-    ApiParam(paramsDocs.orderId),
-    ApiResponse(meta.cancel.ok),
-    ApiResponse(meta.unauthorized),
-    ApiResponse(meta.notFound)
+    ApiResponse({ ...meta.update.ok, type: PublicOrderWithItemsDto })
   );
 
 export const DocsOwnerOrderGetActiveSession = () =>
   applyDecorators(
-    ApiOperation({ summary: meta.getActiveSession.summary }),
-    ApiParam(paramsDocs.tableId),
     ApiResponse({
       ...meta.getActiveSession.ok,
       type: [BoardTableSessionDto],
-    }),
-    ApiResponse(meta.unauthorized)
+    })
   );
 
 export const DocsOwnerOrderCreate = () =>
   applyDecorators(
-    ApiOperation({ summary: meta.create.summary }),
-    ApiParam(paramsDocs.tableId),
-    ApiBody({ type: CreateOrderPayloadDto }),
-    ApiResponse({ ...meta.create.ok, type: PublicOrderWithItemsDto }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized)
+    ApiResponse({ ...meta.create.ok, type: PublicOrderWithItemsDto })
   );
 
 export const DocsOwnerOrderGetList = () =>
   applyDecorators(
-    ApiOperation({ summary: meta.getList.summary }),
-    ApiParam(paramsDocs.tableId),
-    ApiResponse({ ...meta.getList.ok, type: [PublicOrderWithItemsDto] }),
-    ApiResponse(meta.unauthorized)
+    ApiResponse({ ...meta.getList.ok, type: [PublicOrderWithItemsDto] })
   );

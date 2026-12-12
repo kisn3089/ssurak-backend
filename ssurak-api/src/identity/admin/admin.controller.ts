@@ -6,44 +6,36 @@ import {
   Patch,
   Param,
   Delete,
-  UseGuards,
   HttpCode,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { ApiTags } from "@nestjs/swagger";
 import { AdminService } from "./admin.service";
-import {
-  DocsAdminCreate,
-  DocsAdminDelete,
-  DocsAdminGetList,
-  DocsAdminGetUnique,
-  DocsAdminUpdate,
-} from "src/docs/admin.docs";
 import { PublicAdminDto } from "src/dto/response/admin.dto";
-import { JwtAuthGuard } from "src/auth/guards/jwt-auth.guard";
 import { Client } from "src/decorators/client.decorator";
 import type { Admin } from "@ssurak/db";
 import {
   CreateAdminPayloadDto,
   UpdateAdminPayloadDto,
 } from "src/dto/request/admin.dto";
-import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import {
   adminIdParamsSchema,
   createAdminPayloadSchema,
   updateAdminPayloadSchema,
 } from "@ssurak/schema";
 import { AdminAccessGuard } from "src/utils/guards/admin-access.guard";
+import { JwtAuth } from "src/decorators/auth.decorator";
+import { Validate } from "src/decorators/validate.decorator";
+import { AdminErrors } from "src/docs/admin.docs";
 
 @ApiTags("Admin")
-@ApiBearerAuth()
 @Controller("admins")
-@UseGuards(JwtAuthGuard, AdminAccessGuard)
+@JwtAuth(AdminAccessGuard)
 export class AdminController {
   constructor(private readonly adminService: AdminService) {}
 
+  /** 새 관리자 생성 */
   @Post()
-  @UseGuards(ZodValidation({ body: createAdminPayloadSchema }))
-  @DocsAdminCreate()
+  @Validate({ body: createAdminPayloadSchema })
   async create(
     @Body() createAdminPayload: CreateAdminPayloadDto
   ): Promise<PublicAdminDto> {
@@ -52,30 +44,30 @@ export class AdminController {
     return PublicAdminDto.schema.parse(createdAdmin);
   }
 
+  /** 관리자 목록 조회 */
   @Get()
-  @DocsAdminGetList()
   async getList(@Client() admin: Admin): Promise<PublicAdminDto[]> {
     const admins = await this.adminService.getAdminList(admin.id);
     return PublicAdminDto.schema.array().parse(admins);
   }
 
+  /** 특정 관리자 조회 */
   @Get(":adminId")
-  @UseGuards(ZodValidation({ params: adminIdParamsSchema }))
-  @DocsAdminGetUnique()
+  @Validate({ params: adminIdParamsSchema })
+  @AdminErrors(404)
   async getUnique(@Param("adminId") adminId: string): Promise<PublicAdminDto> {
     return PublicAdminDto.schema.parse(
       await this.adminService.getAdminUniqueById(adminId)
     );
   }
 
+  /** 관리자 정보 수정 */
   @Patch(":adminId")
-  @UseGuards(
-    ZodValidation({
-      params: adminIdParamsSchema,
-      body: updateAdminPayloadSchema,
-    })
-  )
-  @DocsAdminUpdate()
+  @Validate({
+    params: adminIdParamsSchema,
+    body: updateAdminPayloadSchema,
+  })
+  @AdminErrors(404)
   async partialUpdate(
     @Param("adminId") adminId: string,
     @Body() updateAdminPayload: UpdateAdminPayloadDto
@@ -87,10 +79,11 @@ export class AdminController {
     return PublicAdminDto.schema.parse(updatedAdmin);
   }
 
+  /** 관리자 삭제 */
   @Delete(":adminId")
-  @UseGuards(ZodValidation({ params: adminIdParamsSchema }))
+  @Validate({ params: adminIdParamsSchema })
   @HttpCode(204)
-  @DocsAdminDelete()
+  @AdminErrors(404)
   async delete(@Param("adminId") adminId: string) {
     await this.adminService.deleteAdmin(adminId);
   }

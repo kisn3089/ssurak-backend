@@ -7,9 +7,8 @@ import {
   Param,
   Patch,
   Post,
-  UseGuards,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { ApiTags } from "@nestjs/swagger";
 import { StoresService } from "./stores.service";
 import { Client } from "src/decorators/client.decorator";
 import type { Owner, User } from "@ssurak/db";
@@ -23,27 +22,21 @@ import {
   CreateStorePayloadDto,
   UpdateStorePayloadDto,
 } from "src/dto/request/store.dto";
-import {
-  DocsStoreCreate,
-  DocsStoreDelete,
-  DocsStoreGetList,
-  DocsStoreGetUnique,
-  DocsStoreUpdate,
-} from "src/docs/store.docs";
 import { StoreAccessGuard } from "src/utils/guards/store-access.guard";
-import { JwtAuthGuard } from "src/auth/guards/jwt-auth.guard";
-import { ZodValidation } from "src/utils/guards/zod-validation.guard";
+import { JwtAuth } from "src/decorators/auth.decorator";
+import { Validate } from "src/decorators/validate.decorator";
+import { Authorize } from "src/decorators/auth.decorator";
+import { StoreErrors } from "src/docs/store.docs";
 
 @ApiTags("Store")
-@ApiBearerAuth()
 @Controller()
-@UseGuards(JwtAuthGuard)
+@JwtAuth()
 export class StoresController {
   constructor(private readonly storeService: StoresService) {}
 
+  /** 매장 생성 */
   @Post()
-  @UseGuards(ZodValidation({ body: createStorePayloadSchema }))
-  @DocsStoreCreate()
+  @Validate({ body: createStorePayloadSchema })
   async create(
     @Client() client: Owner,
     @Body() createStorePayload: CreateStorePayloadDto
@@ -56,16 +49,18 @@ export class StoresController {
     return PublicStoreDto.schema.parse(created);
   }
 
+  /** 매장 목록 조회 */
   @Get()
-  @DocsStoreGetList()
   async list(@Client() user: User): Promise<PublicStoreDto[]> {
     const stores = await this.storeService.getStoreList(user);
     return PublicStoreDto.schema.array().parse(stores);
   }
 
+  /** 특정 매장 조회 */
   @Get(":storeId")
-  @UseGuards(StoreAccessGuard)
-  @DocsStoreGetUnique()
+  @Authorize(StoreAccessGuard)
+  @Validate({ params: storeIdParamsSchema })
+  @StoreErrors(404)
   async unique(
     @Client() user: User,
     @Param("storeId") storeId: string
@@ -75,15 +70,14 @@ export class StoresController {
     );
   }
 
+  /** 매장 수정 */
   @Patch(":storeId")
-  @UseGuards(
-    StoreAccessGuard,
-    ZodValidation({
-      params: storeIdParamsSchema,
-      body: updateStorePayloadSchema,
-    })
-  )
-  @DocsStoreUpdate()
+  @Authorize(StoreAccessGuard)
+  @Validate({
+    params: storeIdParamsSchema,
+    body: updateStorePayloadSchema,
+  })
+  @StoreErrors(404)
   async partialUpdate(
     @Client() user: User,
     @Param("storeId") storeId: string,
@@ -98,10 +92,12 @@ export class StoresController {
     return PublicStoreDto.schema.parse(updated);
   }
 
+  /** 매장 삭제 */
   @Delete(":storeId")
-  @UseGuards(StoreAccessGuard)
-  @DocsStoreDelete()
+  @Authorize(StoreAccessGuard)
+  @Validate({ params: storeIdParamsSchema })
+  @StoreErrors(501)
   delete(): void {
-    throw new NotImplementedException("This feature is not yet implemented");
+    throw new NotImplementedException("아직 지원하지 않는 기능입니다.");
   }
 }

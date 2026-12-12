@@ -13,6 +13,7 @@ import {
   StoreOpenStateService,
 } from "src/common/business-hours";
 import { exceptionContentsIs } from "src/common/constants/exceptionContents";
+import { dayOfWeekLabel, formatMinute } from "src/utils/helper/format-minute";
 import {
   CreateClosurePayloadDto,
   ReplaceBusinessHoursPayloadDto,
@@ -72,7 +73,11 @@ export class BusinessHoursService {
     const store = await this.assertStoreBelongsToOwner(client, storeId);
 
     for (const day of days) {
-      this.assertWithinBusinessDay(store.businessDayCutoff, day);
+      this.assertWithinBusinessDay(
+        store.businessDayCutoff,
+        day,
+        `${dayOfWeekLabel(day.dayOfWeek)} 영업시간`
+      );
     }
 
     return await this.prismaService.$transaction(async (tx) => {
@@ -187,9 +192,10 @@ export class BusinessHoursService {
     if ((openMinute === null) !== (closeMinute === null)) {
       throw new HttpException(
         {
-          ...exceptionContentsIs("BADREQUEST"),
-          details:
+          code: exceptionContentsIs("BADREQUEST").code,
+          message:
             "특별 영업시간은 오픈과 마감을 함께 지정해야 합니다. 종일 휴무는 둘 다 비워 주세요.",
+          details: { openMinute, closeMinute },
         },
         HttpStatus.BAD_REQUEST
       );
@@ -202,8 +208,9 @@ export class BusinessHoursService {
     ) {
       throw new HttpException(
         {
-          ...exceptionContentsIs("BADREQUEST"),
-          details: "마감 시각은 오픈 시각보다 뒤여야 합니다.",
+          code: exceptionContentsIs("BADREQUEST").code,
+          message: "마감 시각은 오픈 시각보다 뒤여야 합니다.",
+          details: { openMinute, closeMinute },
         },
         HttpStatus.BAD_REQUEST
       );
@@ -257,14 +264,18 @@ export class BusinessHoursService {
    */
   private assertWithinBusinessDay(
     cutoff: number,
-    day: { isClosed: boolean; openMinute: number; closeMinute: number }
+    day: { isClosed: boolean; openMinute: number; closeMinute: number },
+    /** 메시지 주어. "수요일 영업시간", "특별 영업시간" */
+    subject: string
   ): void {
     if (day.isClosed) return;
 
     if (day.openMinute < cutoff || day.closeMinute > cutoff + MINUTES_PER_DAY) {
+      const hours = `${formatMinute(day.openMinute)}~${formatMinute(day.closeMinute)}`;
       throw new HttpException(
         {
-          ...exceptionContentsIs("BUSINESS_HOURS_OUT_OF_RANGE"),
+          code: exceptionContentsIs("BUSINESS_HOURS_OUT_OF_RANGE").code,
+          message: `${subject}(${hours})이 영업일 경계를 벗어납니다. 오픈은 ${formatMinute(cutoff)} 이후, 마감은 ${formatMinute(cutoff + MINUTES_PER_DAY)} 이전으로 설정해 주세요.`,
           details: { cutoff, ...day },
         },
         HttpStatus.BAD_REQUEST
@@ -279,11 +290,11 @@ export class BusinessHoursService {
   ): void {
     if (openMinute === null || closeMinute === null) return;
 
-    this.assertWithinBusinessDay(cutoff, {
-      isClosed: false,
-      openMinute,
-      closeMinute,
-    });
+    this.assertWithinBusinessDay(
+      cutoff,
+      { isClosed: false, openMinute, closeMinute },
+      "특별 영업시간"
+    );
   }
 
   /** 소유자의 매장인지 확인하고 판정에 필요한 설정을 함께 돌려준다. 아니면 P2025 -> 404. */

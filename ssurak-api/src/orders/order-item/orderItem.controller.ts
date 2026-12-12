@@ -8,11 +8,9 @@ import {
   Param,
   Patch,
   Post,
-  UseGuards,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { ApiTags } from "@nestjs/swagger";
 import { OrderItemService } from "./orderItem.service";
-import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import {
   createOrderItemPayloadSchema,
   orderIdParamsSchema,
@@ -22,7 +20,6 @@ import {
 import type { PublicOrderItem, SyncNotice } from "@ssurak/db";
 import {
   DocsOrderItemCreate,
-  DocsOrderItemDelete,
   DocsOrderItemGetList,
   DocsOrderItemGetUnique,
   DocsOrderItemUpdate,
@@ -31,31 +28,32 @@ import {
   CreateOrderItemPayloadDto,
   UpdateOrderItemPayloadDto,
 } from "src/dto/request/order-item.dto";
-import { JwtAuthGuard } from "src/auth/guards/jwt-auth.guard";
 import { OrderAccessGuard } from "src/utils/guards/order-access.guard";
 import { OrderItemAccessGuard } from "src/utils/guards/order-item-access.guard";
 import { Client } from "src/decorators/client.decorator";
 import type { Owner } from "@ssurak/db";
 import { OrderEventsService } from "src/realtime/order-events.service";
+import { JwtAuth } from "src/decorators/auth.decorator";
+import { Validate } from "src/decorators/validate.decorator";
+import { Authorize } from "src/decorators/auth.decorator";
+import { OrderItemErrors } from "src/docs/orderItem.docs";
 
 @ApiTags("Order Item")
-@ApiBearerAuth()
 @Controller()
-@UseGuards(JwtAuthGuard)
+@JwtAuth()
 export class OrderItemController {
   constructor(
     private readonly orderItemService: OrderItemService,
     private readonly orderEvents: OrderEventsService
   ) {}
 
+  /** 주문 항목 생성 */
   @Post(":orderId/order-items")
-  @UseGuards(
-    OrderAccessGuard,
-    ZodValidation({
-      params: orderIdParamsSchema,
-      body: createOrderItemPayloadSchema,
-    })
-  )
+  @Authorize(OrderAccessGuard)
+  @Validate({
+    params: orderIdParamsSchema,
+    body: createOrderItemPayloadSchema,
+  })
   @DocsOrderItemCreate()
   async create(
     @Client() client: Owner,
@@ -69,8 +67,10 @@ export class OrderItemController {
     );
   }
 
+  /** 주문 항목 목록 조회 */
   @Get(":orderId/order-items")
-  @UseGuards(OrderAccessGuard, ZodValidation({ params: orderIdParamsSchema }))
+  @Authorize(OrderAccessGuard)
+  @Validate({ params: orderIdParamsSchema })
   @DocsOrderItemGetList()
   async list(
     @Client() client: Owner,
@@ -79,12 +79,12 @@ export class OrderItemController {
     return await this.orderItemService.getOrderItemsByOrder(orderId, client.id);
   }
 
+  /** 특정 주문 항목 조회 */
   @Get("order-items/:orderItemId")
-  @UseGuards(
-    OrderItemAccessGuard,
-    ZodValidation({ params: orderItemIdParamsSchema })
-  )
+  @Authorize(OrderItemAccessGuard)
+  @Validate({ params: orderItemIdParamsSchema })
   @DocsOrderItemGetUnique()
+  @OrderItemErrors(404)
   async getUnique(
     @Client() client: Owner,
     @Param("orderItemId") orderItemId: string
@@ -95,15 +95,15 @@ export class OrderItemController {
     );
   }
 
+  /** 주문 항목 수정 */
   @Patch("order-items/:orderItemId")
-  @UseGuards(
-    OrderItemAccessGuard,
-    ZodValidation({
-      params: orderItemIdParamsSchema,
-      body: updateOrderItemPayloadSchema,
-    })
-  )
+  @Authorize(OrderItemAccessGuard)
+  @Validate({
+    params: orderItemIdParamsSchema,
+    body: updateOrderItemPayloadSchema,
+  })
   @DocsOrderItemUpdate()
+  @OrderItemErrors(404)
   async partialUpdate(
     @Client() client: Owner,
     @Param("orderItemId") orderItemId: string,
@@ -134,13 +134,12 @@ export class OrderItemController {
     return orderItem;
   }
 
+  /** 주문 항목 삭제 */
   @Delete("order-items/:orderItemId")
-  @UseGuards(
-    OrderItemAccessGuard,
-    ZodValidation({ params: orderItemIdParamsSchema })
-  )
+  @Authorize(OrderItemAccessGuard)
+  @Validate({ params: orderItemIdParamsSchema })
   @HttpCode(204)
-  @DocsOrderItemDelete()
+  @OrderItemErrors(404)
   async delete(
     @Client() client: Owner,
     @Param("orderItemId") orderItemId: string,

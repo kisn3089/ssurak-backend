@@ -6,46 +6,42 @@ import {
   Patch,
   Param,
   Delete,
-  UseGuards,
   HttpCode,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { ApiTags } from "@nestjs/swagger";
 import { OwnerService } from "./owner.service";
-import {
-  DocsOwnerCreate,
-  DocsOwnerDelete,
-  DocsOwnerGetList,
-  DocsOwnerGetUnique,
-  DocsOwnerUpdate,
-} from "src/docs/owner.docs";
+import { DocsOwnerCreate } from "src/docs/owner.docs";
 import {
   createOwnerPayloadSchema,
   ownerIdParamsSchema,
   updateOwnerPayloadSchema,
 } from "@ssurak/schema";
-import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import type { Owner } from "@ssurak/db";
 import { PublicOwnerDto } from "src/dto/response/owner.dto";
 import { Client } from "src/decorators/client.decorator";
-import { JwtAuthGuard } from "src/auth/guards/jwt-auth.guard";
 import {
   CreateOwnerPayloadDto,
   UpdateOwnerPayloadDto,
 } from "src/dto/request/owner.dto";
 import { OwnerAccessGuard } from "src/utils/guards/owner-access.guard";
 import { AdminRoleGuard } from "src/utils/guards/admin-role.guard";
+import { JwtAuth } from "src/decorators/auth.decorator";
+import { Validate } from "src/decorators/validate.decorator";
+import { Authorize } from "src/decorators/auth.decorator";
+import { OwnerErrors } from "src/docs/owner.docs";
 
 @ApiTags("Owner")
-@ApiBearerAuth()
 @Controller("owners")
-@UseGuards(JwtAuthGuard)
+@JwtAuth()
 export class OwnerController {
   constructor(private readonly ownerService: OwnerService) {}
 
-  /** 점주 계정은 admin이 발급한다 — 공개 가입 경로는 없다. */
+  // 점주 계정은 admin이 발급한다 — 공개 가입 경로는 없다.
   @Post()
-  @UseGuards(AdminRoleGuard, ZodValidation({ body: createOwnerPayloadSchema }))
+  @Authorize(AdminRoleGuard)
+  @Validate({ body: createOwnerPayloadSchema })
   @DocsOwnerCreate()
+  @OwnerErrors(403, 409)
   async create(
     @Body() createOwnerPayload: CreateOwnerPayloadDto
   ): Promise<PublicOwnerDto> {
@@ -54,31 +50,32 @@ export class OwnerController {
     );
   }
 
+  /** 매장 소유자 목록 조회 */
   @Get()
-  @DocsOwnerGetList()
   async list(@Client() owner: Owner): Promise<PublicOwnerDto[]> {
     const owners = await this.ownerService.getOwnerList(owner.id);
     return PublicOwnerDto.schema.array().parse(owners);
   }
 
+  /** 특정 매장 소유자 조회 */
   @Get(":ownerId")
-  @UseGuards(OwnerAccessGuard, ZodValidation({ params: ownerIdParamsSchema }))
-  @DocsOwnerGetUnique()
+  @Authorize(OwnerAccessGuard)
+  @Validate({ params: ownerIdParamsSchema })
+  @OwnerErrors(404)
   async unique(@Param("ownerId") ownerId: string): Promise<PublicOwnerDto> {
     return PublicOwnerDto.schema.parse(
       await this.ownerService.getOwnerUniqueById(ownerId)
     );
   }
 
+  /** 매장 소유자 정보 수정 */
   @Patch(":ownerId")
-  @UseGuards(
-    OwnerAccessGuard,
-    ZodValidation({
-      params: ownerIdParamsSchema,
-      body: updateOwnerPayloadSchema,
-    })
-  )
-  @DocsOwnerUpdate()
+  @Authorize(OwnerAccessGuard)
+  @Validate({
+    params: ownerIdParamsSchema,
+    body: updateOwnerPayloadSchema,
+  })
+  @OwnerErrors(404)
   async partialUpdate(
     @Param("ownerId") ownerId: string,
     @Body() updateOwnerPayloadDto: UpdateOwnerPayloadDto
@@ -88,10 +85,12 @@ export class OwnerController {
     );
   }
 
+  /** 매장 소유자 삭제 */
   @Delete(":ownerId")
   @HttpCode(204)
-  @UseGuards(OwnerAccessGuard, ZodValidation({ params: ownerIdParamsSchema }))
-  @DocsOwnerDelete()
+  @Authorize(OwnerAccessGuard)
+  @Validate({ params: ownerIdParamsSchema })
+  @OwnerErrors(404)
   async delete(@Param("ownerId") ownerId: string): Promise<void> {
     await this.ownerService.deleteOwner(ownerId);
   }

@@ -7,11 +7,9 @@ import {
   Headers,
   Param,
   Delete,
-  UseGuards,
   Res,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { SessionAuth } from "src/utils/guards/table-session-auth.guard";
 import {
   COOKIE_TABLE,
   OrderStatus,
@@ -24,7 +22,6 @@ import {
   createCustomerOrderPayloadSchema,
   orderIdParamsSchema,
 } from "@ssurak/schema";
-import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import { Session } from "src/decorators/session.decorator";
 import {
   DocsCustomerOrderCreate,
@@ -37,18 +34,22 @@ import { OrdersService } from "./orders.service";
 import { responseCookie } from "src/utils/cookies";
 import { OrderEventsService } from "src/realtime/order-events.service";
 import { ORDER_STATUS_MESSAGE_MAP } from "./orders-status-notice-message.const";
+import { TableSessionAuth } from "src/decorators/auth.decorator";
+import { Validate } from "src/decorators/validate.decorator";
+import { OrderErrors } from "src/docs/order.docs";
 
 @ApiTags("Customer Order")
 @Controller("sessions/orders")
-@UseGuards(SessionAuth)
+@TableSessionAuth()
 export class CustomerOrdersController {
   constructor(
     private readonly orderService: OrdersService,
     private readonly orderEvents: OrderEventsService
   ) {}
 
+  /** 주문 생성 */
   @Post()
-  @UseGuards(ZodValidation({ body: createCustomerOrderPayloadSchema }))
+  @Validate({ body: createCustomerOrderPayloadSchema })
   @DocsCustomerOrderCreate()
   async create(
     @Session() session: SessionWithTable,
@@ -92,6 +93,7 @@ export class CustomerOrdersController {
     return order;
   }
 
+  /** 주문 목록 조회 */
   @Get()
   @DocsCustomerOrderGetList()
   async list(
@@ -100,9 +102,11 @@ export class CustomerOrdersController {
     return await this.orderService.getOrdersBySession(tableSession.id);
   }
 
+  /** 특정 주문 조회 */
   @Get(":orderId")
-  @UseGuards(ZodValidation({ params: orderIdParamsSchema }))
+  @Validate({ params: orderIdParamsSchema })
   @DocsCustomerOrderGetUnique()
+  @OrderErrors(404)
   async unique(
     @Session() tableSession: TableSession,
     @Param("orderId") orderId: string
@@ -110,9 +114,11 @@ export class CustomerOrdersController {
     return await this.orderService.getOrderForSession(orderId, tableSession.id);
   }
 
+  /** 주문 취소 */
   @Delete(":orderId")
-  @UseGuards(ZodValidation({ params: orderIdParamsSchema }))
+  @Validate({ params: orderIdParamsSchema })
   @DocsCustomerOrderDelete()
+  @OrderErrors(404)
   async delete(
     @Session() tableSession: TableSession,
     @Param("orderId") orderId: string,

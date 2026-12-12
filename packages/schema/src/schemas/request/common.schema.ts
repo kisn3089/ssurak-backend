@@ -1,12 +1,17 @@
 import z from "zod";
-import type { ModelName } from "../../types/modelName.interface";
+import {
+  IDENTIFIER_LABEL,
+  type ModelName,
+} from "../../types/modelName.interface";
 
 const cuid2 = (modelName: ModelName | "QRCode" | "CartItem") => {
+  const invalidMessage = `${IDENTIFIER_LABEL[modelName]} ID 형식이 올바르지 않습니다. 주소를 다시 확인해 주세요.`;
   return z
     .string()
-    .min(24, `${modelName}Id 길이가 올바르지 않습니다.`)
-    .max(32)
-    .regex(/^[a-z0-9]+$/, `${modelName}Id 형식이 올바르지 않습니다.`);
+    .min(24, invalidMessage)
+    .max(32, invalidMessage)
+    .regex(/^[a-z0-9]+$/, invalidMessage)
+    .describe(`${IDENTIFIER_LABEL[modelName]} 고유 ID`);
 };
 
 export const PRICE_MAX = 10_000_000;

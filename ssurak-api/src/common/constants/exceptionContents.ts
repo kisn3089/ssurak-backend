@@ -4,23 +4,23 @@ export type ExceptionContentKeys = keyof typeof EXCEPTION_CONTENTS;
 const EXCEPTION_CONTENTS = {
   UNAUTHORIZED: {
     code: "UNAUTHORIZED",
-    message: "요청을 처리할 권한이 없습니다.",
+    message: "로그인 정보가 없거나 만료되었습니다. 다시 로그인해 주세요.",
   },
   BADREQUEST: {
     code: "BADREQUEST",
-    message: "요청이 올바르지 않습니다.",
+    message: "요청 형식이 올바르지 않습니다. 입력한 내용을 확인해 주세요.",
   },
   FORBIDDEN: {
     code: "FORBIDDEN",
-    message: "해당 리소스에 대한 권한이 없습니다.",
+    message: "이 작업을 할 권한이 없습니다.",
   },
   NOT_FOUND: {
     code: "NOT_FOUND",
-    message: "요청한 리소스를 찾을 수 없습니다.",
+    message: "요청한 대상을 찾을 수 없습니다.",
   },
   REFRESH_FAILED: {
     code: "REFRESH_FAILED",
-    message: "Refresh token 값이 비어있거나 올바르지 않습니다.",
+    message: "로그인이 만료되었습니다. 다시 로그인해 주세요.",
   },
   SIGNIN_FAILED: {
     code: "SIGNIN_FAILED",
@@ -95,7 +95,7 @@ const EXCEPTION_CONTENTS = {
   },
   INVALID_PAYLOAD_TABLE_SESSION: {
     code: "INVALID_PAYLOAD_TABLE_SESSION",
-    message: "업데이트 요청 본문이 올바르지 않습니다.",
+    message: "테이블 세션을 변경하는 요청 내용이 올바르지 않습니다.",
   },
   TABLE_SESSION_NOT_ACTIVE: {
     code: "TABLE_SESSION_NOT_ACTIVE",
@@ -209,15 +209,15 @@ const EXCEPTION_CONTENTS = {
   /** ---ZOD--- */
   ZOD_PARAMS_FAILED: {
     code: "ZOD_PARAMS_FAILED",
-    message: "요청 인자가 올바르지 않습니다.",
+    message: "요청 주소의 값이 올바르지 않습니다. 주소를 다시 확인해 주세요.",
   },
   ZOD_PAYLOAD_FAILED: {
     code: "ZOD_PAYLOAD_FAILED",
-    message: "요청 본문이 올바르지 않습니다.",
+    message: "입력한 내용이 올바르지 않습니다. 다시 확인해 주세요.",
   },
   ZOD_QUERY_FAILED: {
     code: "ZOD_QUERY_FAILED",
-    message: "요청 쿼리가 올바르지 않습니다.",
+    message: "조회 조건이 올바르지 않습니다. 다시 확인해 주세요.",
   },
 } as const;
 

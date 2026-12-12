@@ -1,23 +1,19 @@
-import { Controller, Param, Get, UseGuards, Body, Patch } from "@nestjs/common";
+import { Controller, Param, Get, Body, Patch } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import {
-  DocsSessionGetList,
-  DocsSessionGetUnique,
-  DocsSessionUpdate,
-} from "src/docs/tableSession.docs";
 import {
   updateSessionPayloadSchema,
   storeIdParamsSchema,
   storeIdAndSessionIdSchema,
   updateCustomerSessionPayloadSchema,
 } from "@ssurak/schema";
-import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import type { z } from "zod";
 import { SessionService } from "./session.service";
 import { PublicSessionWithTableDto } from "src/dto/response/session.dto";
 import { PublicTableSessionDto } from "src/dto/response/table.dto";
 import { StoreAccessGuard } from "src/utils/guards/store-access.guard";
-import { JwtAuthGuard } from "src/auth/guards/jwt-auth.guard";
+import { JwtAuth } from "src/decorators/auth.decorator";
+import { Validate } from "src/decorators/validate.decorator";
+import { TableSessionErrors } from "src/docs/tableSession.docs";
 
 export type UpdateTableSessionDto = z.infer<typeof updateSessionPayloadSchema>;
 export type UpdateCustomerTableSessionDto = z.infer<
@@ -26,13 +22,13 @@ export type UpdateCustomerTableSessionDto = z.infer<
 
 @ApiTags("Table Session")
 @Controller()
-@UseGuards(JwtAuthGuard, StoreAccessGuard)
+@JwtAuth(StoreAccessGuard)
 export class SessionController {
   constructor(private readonly sessionService: SessionService) {}
 
+  /** 세션 목록 조회 (매장 소유자) */
   @Get(":storeId/sessions")
-  @UseGuards(ZodValidation({ params: storeIdParamsSchema }))
-  @DocsSessionGetList()
+  @Validate({ params: storeIdParamsSchema })
   async list(
     @Param("storeId") storeId: string
   ): Promise<PublicSessionWithTableDto[]> {
@@ -40,9 +36,10 @@ export class SessionController {
     return PublicSessionWithTableDto.schema.array().parse(sessions);
   }
 
+  /** 특정 세션 조회 (매장 소유자) */
   @Get(":storeId/sessions/:sessionId")
-  @UseGuards(ZodValidation({ params: storeIdAndSessionIdSchema }))
-  @DocsSessionGetUnique()
+  @Validate({ params: storeIdAndSessionIdSchema })
+  @TableSessionErrors(404)
   async unique(
     @Param("storeId") storeId: string,
     @Param("sessionId") sessionId: string
@@ -52,14 +49,12 @@ export class SessionController {
     );
   }
 
+  /** 세션 수정 (만료 연장 등) */
   @Patch(":storeId/sessions/:sessionId")
-  @UseGuards(
-    ZodValidation({
-      params: storeIdAndSessionIdSchema,
-      body: updateSessionPayloadSchema,
-    })
-  )
-  @DocsSessionUpdate()
+  @Validate({
+    params: storeIdAndSessionIdSchema,
+    body: updateSessionPayloadSchema,
+  })
   async partialUpdate(
     @Param("storeId") storeId: string,
     @Param("sessionId") sessionId: string,

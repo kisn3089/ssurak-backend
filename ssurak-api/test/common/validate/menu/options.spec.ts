@@ -177,7 +177,7 @@ describe("getValidatedMenuOptionsSnapshot", () => {
   });
 
   it("필수 옵션이 누락되면 MENU_OPTIONS_REQUIRED(400)와 누락 ID를 던진다", () => {
-    expectHttpException(
+    const response = expectHttpException(
       () => getValidatedMenuOptionsSnapshot(menuOf([sizeGroup]), undefined),
       {
         code: "MENU_OPTIONS_REQUIRED",
@@ -185,12 +185,15 @@ describe("getValidatedMenuOptionsSnapshot", () => {
         details: { missingOptionIds: ["optsize"] },
       }
     );
+
+    // 고객 화면에 그대로 뜨므로 어떤 옵션인지 이름으로 알려준다.
+    expect(response.message).toBe("'사이즈'를 선택해 주세요.");
   });
 
   it("최대 선택 개수를 넘기면 MENU_OPTION_SELECT_COUNT_INVALID(400)", () => {
     const wideTopping = { ...toppingGroup, maxSelect: 1 };
 
-    expectHttpException(
+    const response = expectHttpException(
       () =>
         getValidatedMenuOptionsSnapshot(menuOf([wideTopping]), [
           select("opttopping", ["chochip"], ["chocookie"]),
@@ -205,6 +208,9 @@ describe("getValidatedMenuOptionsSnapshot", () => {
           selected: 2,
         },
       }
+    );
+    expect(response.message).toBe(
+      "'토핑'은 최대 1개까지 고를 수 있습니다. (지금 2개 선택)"
     );
   });
 
@@ -229,7 +235,7 @@ describe("getValidatedMenuOptionsSnapshot", () => {
   });
 
   it("품절 선택지를 고르면 MENU_OPTION_CHOICE_SOLD_OUT(400)", () => {
-    expectHttpException(
+    const response = expectHttpException(
       () =>
         getValidatedMenuOptionsSnapshot(menuOf([toppingGroup]), [
           select("opttopping", ["chocookie"]),
@@ -243,6 +249,9 @@ describe("getValidatedMenuOptionsSnapshot", () => {
           name: "쿠키",
         },
       }
+    );
+    expect(response.message).toBe(
+      "'토핑' 옵션의 '쿠키'는 품절되었습니다. 다른 선택지를 골라 주세요."
     );
   });
 

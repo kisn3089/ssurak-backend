@@ -6,15 +6,13 @@ import {
   Patch,
   Param,
   Put,
-  UseGuards,
   Delete,
   HttpCode,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { ApiTags } from "@nestjs/swagger";
 import { MenuService } from "./menu.service";
 import type { Owner } from "@ssurak/db";
 import { MenuImageService } from "src/common/image/menu-image.service";
-import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import { Client } from "src/decorators/client.decorator";
 import {
   PublicMenuDto,
@@ -29,14 +27,10 @@ import {
   updateMenuPayloadSchema,
 } from "@ssurak/schema";
 import {
-  DocsMenuCreate,
-  DocsMenuDelete,
   DocsMenuGetDeletedList,
   DocsMenuGetList,
-  DocsMenuGetUnique,
   DocsMenuReorder,
   DocsMenuRestore,
-  DocsMenuUpdate,
 } from "src/docs/menu.docs";
 import { DocsMenuBulkCreate } from "src/docs/menuDraft.docs";
 import {
@@ -46,13 +40,15 @@ import {
   UpdateMenuPayloadDto,
 } from "src/dto/request/menu.dto";
 import { StoreAccessGuard } from "src/utils/guards/store-access.guard";
-import { JwtAuthGuard } from "src/auth/guards/jwt-auth.guard";
 import { CategoryService } from "./category.service";
+import { JwtAuth } from "src/decorators/auth.decorator";
+import { Validate } from "src/decorators/validate.decorator";
+import { MenuDraftErrors } from "src/docs/menuDraft.docs";
+import { MenuErrors } from "src/docs/menu.docs";
 
 @ApiTags("Menu")
-@ApiBearerAuth()
 @Controller(":storeId/menus")
-@UseGuards(JwtAuthGuard, StoreAccessGuard)
+@JwtAuth(StoreAccessGuard)
 export class MenuController {
   constructor(
     private readonly menuService: MenuService,
@@ -60,14 +56,12 @@ export class MenuController {
     private readonly menuImageService: MenuImageService
   ) {}
 
+  /** 메뉴 생성 */
   @Post()
-  @UseGuards(
-    ZodValidation({
-      params: storeIdParamsSchema,
-      body: createMenuPayloadSchema,
-    })
-  )
-  @DocsMenuCreate()
+  @Validate({
+    params: storeIdParamsSchema,
+    body: createMenuPayloadSchema,
+  })
   async create(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -83,13 +77,12 @@ export class MenuController {
   }
 
   @Post("bulk")
-  @UseGuards(
-    ZodValidation({
-      params: storeIdParamsSchema,
-      body: bulkCreateMenusPayloadSchema,
-    })
-  )
+  @Validate({
+    params: storeIdParamsSchema,
+    body: bulkCreateMenusPayloadSchema,
+  })
   @DocsMenuBulkCreate()
+  @MenuDraftErrors(400, 404)
   async bulkCreate(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -106,8 +99,9 @@ export class MenuController {
       .map((menu) => PublicMenuDto.schema.parse(menu));
   }
 
+  /** 메뉴 목록 조회 */
   @Get()
-  @UseGuards(ZodValidation({ params: storeIdParamsSchema }))
+  @Validate({ params: storeIdParamsSchema })
   @DocsMenuGetList()
   async list(@Client() client: Owner, @Param("storeId") storeId: string) {
     const categories = await this.categoryService.getCategoryWithMenuList(
@@ -121,18 +115,15 @@ export class MenuController {
     }));
   }
 
-  /**
-   * 순서 리소스 전체 교체. `:menuId` 라우트보다 먼저 선언해야
-   * "reorder"가 메뉴 ID로 잡히지 않는다.
-   */
+  // 순서 리소스 전체 교체. `:menuId` 라우트보다 먼저 선언해야
+  // "reorder"가 메뉴 ID로 잡히지 않는다.
   @Put("reorder")
-  @UseGuards(
-    ZodValidation({
-      params: storeIdParamsSchema,
-      body: reorderMenusPayloadSchema,
-    })
-  )
+  @Validate({
+    params: storeIdParamsSchema,
+    body: reorderMenusPayloadSchema,
+  })
   @DocsMenuReorder()
+  @MenuErrors(404, 409)
   async reorder(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -150,7 +141,7 @@ export class MenuController {
   }
 
   @Get("deleted")
-  @UseGuards(ZodValidation({ params: storeIdParamsSchema }))
+  @Validate({ params: storeIdParamsSchema })
   @DocsMenuGetDeletedList()
   async deletedList(
     @Client() client: Owner,
@@ -163,9 +154,10 @@ export class MenuController {
       .map((menu) => PublicRestorableMenuDto.schema.parse(menu));
   }
 
+  /** 특정 메뉴 조회 */
   @Get(":menuId")
-  @UseGuards(ZodValidation({ params: storeIdAndMenuIdParamsSchema }))
-  @DocsMenuGetUnique()
+  @Validate({ params: storeIdAndMenuIdParamsSchema })
+  @MenuErrors(404)
   async unique(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -180,14 +172,13 @@ export class MenuController {
     return PublicMenuDto.schema.parse(this.menuImageService.toView(findMenu));
   }
 
+  /** 메뉴 수정 */
   @Patch(":menuId")
-  @UseGuards(
-    ZodValidation({
-      params: storeIdAndMenuIdParamsSchema,
-      body: updateMenuPayloadSchema,
-    })
-  )
-  @DocsMenuUpdate()
+  @Validate({
+    params: storeIdAndMenuIdParamsSchema,
+    body: updateMenuPayloadSchema,
+  })
+  @MenuErrors(404)
   async partialUpdate(
     @Client() client: Owner,
     @Param("storeId") storeId: string,
@@ -205,7 +196,7 @@ export class MenuController {
   }
 
   @Patch(":menuId/restore")
-  @UseGuards(ZodValidation({ params: storeIdAndMenuIdParamsSchema }))
+  @Validate({ params: storeIdAndMenuIdParamsSchema })
   @DocsMenuRestore()
   async restore(
     @Client() client: Owner,
@@ -221,10 +212,11 @@ export class MenuController {
     return PublicMenuDto.schema.parse(this.menuImageService.toView(restored));
   }
 
+  /** 메뉴 삭제 (소프트 삭제) */
   @Delete(":menuId")
   @HttpCode(204)
-  @UseGuards(ZodValidation({ params: storeIdAndMenuIdParamsSchema }))
-  @DocsMenuDelete()
+  @Validate({ params: storeIdAndMenuIdParamsSchema })
+  @MenuErrors(404)
   async delete(
     @Client() client: Owner,
     @Param("storeId") storeId: string,

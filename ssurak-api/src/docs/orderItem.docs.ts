@@ -1,17 +1,11 @@
 import { applyDecorators } from "@nestjs/common";
-import {
-  ApiBody,
-  ApiOperation,
-  ApiParam,
-  ApiQuery,
-  ApiResponse,
-} from "@nestjs/swagger";
+import { ApiResponse } from "@nestjs/swagger";
 import { PublicOrderItemDto } from "src/dto/response/order-item";
-import {
-  CreateOrderItemPayloadDto,
-  UpdateOrderItemPayloadDto,
-} from "src/dto/request/order-item.dto";
-import { paramsDocs } from "./params.docs";
+import { createApiErrors } from "src/decorators/api-errors.decorator";
+
+export const OrderItemErrors = createApiErrors({
+  404: "주문 항목을 찾을 수 없음",
+});
 
 const meta = {
   create: {
@@ -30,59 +24,20 @@ const meta = {
     summary: "주문 항목 수정",
     ok: { status: 200, description: "주문 항목 수정 성공" },
   },
-  delete: {
-    summary: "주문 항목 삭제",
-    ok: { status: 204, description: "주문 항목 삭제 성공" },
-  },
-  badRequest: { status: 400, description: "잘못된 요청" },
-  unauthorized: { status: 401, description: "인증되지 않은 요청" },
-  notFound: { status: 404, description: "주문 항목을 찾을 수 없음" },
 };
 
 export const DocsOrderItemCreate = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.create.summary }),
-    ApiParam(paramsDocs.orderId),
-    ApiBody({ type: CreateOrderItemPayloadDto }),
-    ApiResponse({ ...meta.create.ok, type: PublicOrderItemDto }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized)
-  );
+  applyDecorators(ApiResponse({ ...meta.create.ok, type: PublicOrderItemDto }));
 
 export const DocsOrderItemGetList = () =>
   applyDecorators(
-    ApiOperation({ summary: meta.getList.summary }),
-    ApiParam(paramsDocs.orderId),
-    ApiQuery(paramsDocs.query.filter.orderItem),
-    ApiResponse({ ...meta.getList.ok, type: [PublicOrderItemDto] }),
-    ApiResponse(meta.unauthorized)
+    ApiResponse({ ...meta.getList.ok, type: [PublicOrderItemDto] })
   );
 
 export const DocsOrderItemGetUnique = () =>
   applyDecorators(
-    ApiOperation({ summary: meta.getUnique.summary }),
-    ApiParam(paramsDocs.orderItemId),
-    ApiResponse({ ...meta.getUnique.ok, type: PublicOrderItemDto }),
-    ApiResponse(meta.unauthorized),
-    ApiResponse(meta.notFound)
+    ApiResponse({ ...meta.getUnique.ok, type: PublicOrderItemDto })
   );
 
 export const DocsOrderItemUpdate = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.update.summary }),
-    ApiParam(paramsDocs.orderItemId),
-    ApiBody({ type: UpdateOrderItemPayloadDto }),
-    ApiResponse({ ...meta.update.ok, type: PublicOrderItemDto }),
-    ApiResponse(meta.badRequest),
-    ApiResponse(meta.unauthorized),
-    ApiResponse(meta.notFound)
-  );
-
-export const DocsOrderItemDelete = () =>
-  applyDecorators(
-    ApiOperation({ summary: meta.delete.summary }),
-    ApiParam(paramsDocs.orderItemId),
-    ApiResponse(meta.delete.ok),
-    ApiResponse(meta.unauthorized),
-    ApiResponse(meta.notFound)
-  );
+  applyDecorators(ApiResponse({ ...meta.update.ok, type: PublicOrderItemDto }));

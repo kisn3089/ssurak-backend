@@ -1,25 +1,14 @@
 import type { Response } from "express";
-import {
-  Controller,
-  Get,
-  UseGuards,
-  Body,
-  Patch,
-  Post,
-  Res,
-} from "@nestjs/common";
+import { Controller, Get, Body, Patch, Post, Res } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import {
   DocsSessionFindOrCreate,
-  DocsSessionGetAlive,
   DocsSessionGetStoreContext,
-  DocsSessionUpdateByCustomer,
 } from "src/docs/tableSession.docs";
 import {
   updateCustomerSessionPayloadSchema,
   createSessionSchema,
 } from "@ssurak/schema";
-import { ZodValidation } from "src/utils/guards/zod-validation.guard";
 import { COOKIE_TABLE, type TableSession } from "@ssurak/db";
 import type { z } from "zod";
 import { SessionService } from "./session.service";
@@ -29,10 +18,11 @@ import {
 } from "src/dto/response/table.dto";
 import { CreateSessionPayloadDto } from "src/dto/request/session.dto";
 import { Session } from "src/decorators/session.decorator";
-import { SessionAuth } from "src/utils/guards/table-session-auth.guard";
 import { responseCookie } from "src/utils/cookies";
 import { MenuImageService } from "src/common/image/menu-image.service";
 import { StoreOpenStateService } from "src/common/business-hours";
+import { TableSessionAuth } from "src/decorators/auth.decorator";
+import { Validate } from "src/decorators/validate.decorator";
 
 export type UpdateCustomerTableSessionDto = z.infer<
   typeof updateCustomerSessionPayloadSchema
@@ -47,8 +37,9 @@ export class CustomerSessionController {
     private readonly storeOpenState: StoreOpenStateService
   ) {}
 
+  /** 활성화된 세션 조회 또는 생성 후 매장 페이지로 리다이렉트 */
   @Post()
-  @UseGuards(ZodValidation({ body: createSessionSchema }))
+  @Validate({ body: createSessionSchema })
   @DocsSessionFindOrCreate()
   async findActivatedSessionOrCreate(
     @Body() createSessionPayload: CreateSessionPayloadDto,
@@ -72,21 +63,19 @@ export class CustomerSessionController {
     response.redirect(302, `/stores/${storePublicId}`);
   }
 
+  /** 활성 세션 조회 (고객) */
   @Get("me")
-  @UseGuards(SessionAuth)
-  @DocsSessionGetAlive()
+  @TableSessionAuth()
   getAliveSession(
     @Session() tableSession: TableSession
   ): PublicTableSessionDto {
     return PublicTableSessionDto.schema.parse(tableSession);
   }
 
+  /** 세션 수정 (만료 연장 등) */
   @Patch("me")
-  @UseGuards(
-    SessionAuth,
-    ZodValidation({ body: updateCustomerSessionPayloadSchema })
-  )
-  @DocsSessionUpdateByCustomer()
+  @TableSessionAuth()
+  @Validate({ body: updateCustomerSessionPayloadSchema })
   async partialUpdateByCustomer(
     @Session() tableSession: TableSession,
     @Body() updateSessionPayload: UpdateCustomerTableSessionDto,
@@ -111,8 +100,9 @@ export class CustomerSessionController {
     return PublicTableSessionDto.schema.parse(updatedSession);
   }
 
+  /** 세션의 매장 컨텍스트 조회 */
   @Get("me/store-context")
-  @UseGuards(SessionAuth)
+  @TableSessionAuth()
   @DocsSessionGetStoreContext()
   async getStoreContext(
     @Session() tableSession: TableSession

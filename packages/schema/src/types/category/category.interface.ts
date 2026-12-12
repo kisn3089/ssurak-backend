@@ -1,4 +1,4 @@
-import type { MenuWithOptions } from "../menu/menu.interface";
+import type { Menu, MenuWithOptions } from "../menu/menu.interface";
 
 /**
  * 카테고리 응답.
@@ -28,3 +28,12 @@ export type CategoryResponse = Omit<Category, "id"> & {
   createdAt: string;
   updatedAt: string;
 };
+
+/**
+ * 점주 메뉴 목록 응답(`GET /stores/{storeId}/menus`).
+ * 카테고리 표시 순서대로, 각 카테고리에 삭제되지 않은 메뉴를 표시 순서대로 싣는다. 옵션은 싣지 않는다.
+ */
+export type CategoryWithMenusForOwnerResponse = CategoryResponse &
+  Pick<Category, "id"> & {
+    menus: Menu[];
+  };
