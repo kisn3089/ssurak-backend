@@ -67,6 +67,14 @@ Docker 상세(스테이지 구조, 환경변수 배치 규칙, 트러블슈팅)�
    - 긴 설명(`ApiOperation({ description })`)·정보가 있는 성공 응답 설명·반환 타입이 DTO가 아닌 경우만 `src/docs`의 `Docs*` 함수에 명시한다.
    - 문서 변경 확인: `pnpm --filter @ssurak/ssurak-api docs:dump -- <out.json>`로 DB 없이 OpenAPI JSON을 뽑아 비교한다.
 
+## AWS 작업 도구
+
+S3/CloudFront, ECR/ECS, IAM, CloudWatch 등 AWS 관련 요청은 설치된 경우 `aws-core` 플러그인(Agent Toolkit for AWS)을 참고한다.
+
+- 설계·구현 절차는 `aws-core`의 스킬(`aws-storage`, `aws-containers`, `aws-iam`, `aws-observability`, `aws-investigation` 등)을 먼저 확인한다.
+- 공식 문서 확인과 실제 리소스 조회는 `aws-mcp` MCP 서버를 사용한다. MCP는 `ssurak-mcp-readonly` 프로필 전용이며 기본 리전은 `ap-northeast-2`다.
+- 리소스 생성·변경·삭제, 다른 프로필로 전환, 시크릿 값 조회는 사용자가 명시적으로 요청하고 승인한 경우에만 한다.
+
 ## 함정 (known pitfalls)
 
 - MySQL 컨테이너는 볼륨이 빈 최초 1회에만 유저/DB 생성 + `db/init/` 스크립트를 실행한다. `.env`의 DB 계정 값을 바꾸면 `docker compose -f docker-compose.dev.yml down -v` 후 재기동해야 한다.
