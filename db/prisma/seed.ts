@@ -25,6 +25,36 @@ const SEED_CDN_BASE_URL = (
   process.env.CDN_BASE_URL ?? "https://cdn.example.invalid"
 ).replace(/\/$/, "");
 
+/**
+ * CDN에서 thumbnail·hero가 모두 200인 키만 돌려준다.
+ * 메뉴 이미지는 키 아래 두 파일을 같이 쓰므로 하나라도 없으면 깨진 것으로 본다.
+ */
+async function findAvailableImageKeys(keys: string[]): Promise<Set<string>> {
+  const unique = [...new Set(keys)];
+  const results = await Promise.all(
+    unique.map(async (key) => {
+      const ok = await Promise.all(
+        ["thumbnail.webp", "hero.webp"].map((file) =>
+          fetch(`${SEED_CDN_BASE_URL}/${key}/${file}`, { method: "HEAD" })
+            .then((res) => res.ok)
+            .catch(() => false)
+        )
+      );
+      return [key, ok.every(Boolean)] as const;
+    })
+  );
+
+  const missing = results.filter(([, ok]) => !ok).map(([key]) => key);
+  if (missing.length > 0) {
+    console.warn(
+      `⚠️  ${SEED_CDN_BASE_URL} 에 없는 시드 이미지 ${missing.length}개는 메뉴에 붙이지 않습니다.\n` +
+        "   dev 버킷에서 이 환경 버킷으로 복사한 뒤, 해당 메뉴의 imageKey를 채우세요:\n" +
+        missing.map((key) => `   - ${key}`).join("\n")
+    );
+  }
+  return new Set(results.filter(([, ok]) => ok).map(([key]) => key));
+}
+
 async function encryptPassword(value: string): Promise<string> {
   return await bcrypt.hash(value, 10);
 }
@@ -211,6 +241,12 @@ async function main() {
   // 재시드가 콘솔에서 교체한 이미지를 하드코딩 값으로 되돌려버리고, 그 키의 객체가
   // 그 환경 버킷에 없으면 API는 200을 주는데 브라우저에서만 이미지가 깨진다.
   // 최초 생성 시에만 샘플 이미지를 붙이고, 이후 운영 중 교체분은 그대로 둔다.
+  //
+  // 픽스처 키가 이 환경 버킷에 실제로 있는지 CDN에 물어보고, 없는 키는 붙이지 않는다.
+  // 깨진 이미지 대신 "이미지 없음"으로 두고, 빠진 키를 로그로 남겨 버킷에 복사하게 한다.
+  const availableImageKeys = await findAvailableImageKeys(
+    menuSeeds.flatMap((m) => (m.imageKey ? [m.imageKey] : []))
+  );
   for (const [index, store] of [demoStore, testStore].entries()) {
     for (const { category, options, imageKey, ...menu } of menuSeeds) {
       const publicId = suffixed(menu.publicId, index);
@@ -227,7 +263,8 @@ async function main() {
         },
         create: {
           ...menu,
-          imageKey,
+          imageKey:
+            imageKey && availableImageKeys.has(imageKey) ? imageKey : null,
           publicId,
           categoryId,
           options: { create: optionCreate },

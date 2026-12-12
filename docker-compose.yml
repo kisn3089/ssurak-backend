@@ -104,6 +104,8 @@ services:
     container_name: ssurak-migrate
     environment:
       DATABASE_URL: mysql://${DB_USER}:${DB_PASSWORD}@mysql:3306/${DB_NAME}
+      # 시드가 픽스처 이미지 존재 확인·주문 스냅샷 URL 조립에 쓴다. 없으면 이미지가 전부 빠진다.
+      CDN_BASE_URL: ${CDN_BASE_URL:?CDN_BASE_URL 이 필요합니다}
     depends_on:
       mysql:
         condition: service_healthy
