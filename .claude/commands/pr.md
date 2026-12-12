@@ -1,12 +1,12 @@
 ---
-description: PR 템플릿 기반으로 git history를 분석하여 PR 설명을 자동 생성
-allowed-tools: Bash(git:*), Read
+description: PR 템플릿 기반으로 git history를 분석하여 PR 설명을 생성하고 리뷰 통과 후 PR까지 생성
+allowed-tools: Bash(git:*), Bash(gh:*), Bash(mktemp:*), Read, Write, Skill
 argument-hint: [base-branch]
 ---
 
 # PR Description Generator
 
-PR 템플릿(`.github/pull_request_template.md`)과 git history를 분석하여 PR 설명을 생성합니다.
+PR 템플릿(`.github/pull_request_template.md`)과 git history를 분석하여 PR 설명을 생성하고, 독립 리뷰를 통과하면 `pr.sh create`로 PR까지 생성합니다.
 
 ## 실행 단계
 
@@ -21,20 +21,24 @@ Base branch를 결정합니다:
 - `$ARGUMENTS` 인자가 있으면 해당 브랜치 사용
 - 없으면 `main` 사용
 
-다음 git 명령어들을 실행하여 컨텍스트를 수집합니다:
+다음 git 명령어들을 실행하여 컨텍스트를 수집합니다.
+비교 기준은 로컬 브랜치가 아니라 `origin/<base-branch>`입니다. 현재 브랜치가 base branch 자체여도(로컬 `main`에 커밋한 경우) push 대상 커밋을 잡을 수 있습니다.
 
 ```bash
+# 원격 base 최신화
+git fetch origin <base-branch>
+
 # 현재 브랜치
 git branch --show-current
 
 # 커밋 로그 (base branch 이후)
-git log <base-branch>..HEAD --pretty=format:"%h %s%n%b---"
+git log origin/<base-branch>..HEAD --pretty=format:"%h %s%n%b---"
 
 # 변경 파일 요약
-git diff --stat <base-branch>...HEAD
+git diff --stat origin/<base-branch>...HEAD
 
 # 전체 diff
-git diff <base-branch>...HEAD
+git diff origin/<base-branch>...HEAD
 ```
 
 ### 3. 변경 사항 분석
@@ -190,9 +194,43 @@ fix(db): 세션 만료 시각 계산 오류 수정
 chore: Docker prod 스테이지를 vite build 번들 실행으로 전환
 ```
 
-### 6. 출력
+### 6. 리뷰와 PR 생성 (pr.sh)
+
+`gh pr create` 직접 호출은 훅이 막습니다. 상위 `ssurak/.claude/pr.sh`로 리뷰를 통과한 뒤 생성합니다.
+아래 `<pr.sh>`는 `ssurak/CLAUDE.md`의 "PR 절차"에 적힌 절대 경로이며, 이 레포 안에서 실행합니다.
+
+1. **사전 확인**
+   - 현재 브랜치가 base branch이거나 `main`이면 중단하지 않고 새 브랜치를 만들어 이어갑니다.
+     - `git log origin/<base-branch>..HEAD`의 커밋을 분석해 `<type>/<kebab-case-요약>` 형식의 브랜치명을 정합니다 (예: `refactor/swagger-dedup`, `fix/session-expiry-calculation`). type은 5단계의 PR 제목 type과 맞추고, 요약은 영어 소문자로 3~5단어 이내로 작성합니다.
+     - `git switch -c <새 브랜치>`로 현재 커밋에서 브랜치를 만든 뒤, 로컬 base 브랜치는 `git branch -f <base-branch> origin/<base-branch>`로 원격 상태로 되돌립니다 (커밋은 새 브랜치에 남습니다).
+     - `origin/<base-branch>` 이후 커밋이 없으면 PR로 만들 변경이 없으므로 중단합니다.
+   - `gh pr view --json url -q .url`로 이미 열린 PR이 있는지 확인합니다. 있으면 새로 만들지 않고 `gh pr edit --title ... --body-file ...`로 갱신할지 사용자에게 묻습니다.
+2. **리뷰**: `<pr.sh> review`를 백그라운드로 실행합니다 (별도 Claude 세션이 커밋된 변경을 리뷰하며 몇 분 걸립니다).
+   - `origin/main` 대비 `.md` 파일만 변경했으면 이 단계를 생략하고 push로 넘어갑니다. 판정은 `pr.sh`가 하며, 설정·스키마·CI 파일은 코드로 봅니다.
+   - 지적마다 코드를 직접 확인해 타당한 것만 고치고 커밋합니다. 커밋이 바뀌면 리뷰는 무효이므로 다시 실행합니다.
+   - `VERDICT: BLOCK`인데 지적이 틀렸다고 판단되면 PR을 만들지 말고 근거와 함께 사용자에게 결정을 요청합니다. 리뷰 파일은 직접 고치지 않습니다.
+   - `VERDICT: PASS`일 때만 다음 단계로 진행합니다.
+3. **push**: `git push -u origin <현재 브랜치>`를 실행합니다 (pre-push 훅이 빌드·린트·포맷 검사와 `pnpm test:all`을 돌립니다). `pr.sh create`는 원격 브랜치가 리뷰한 커밋과 같아야 동작합니다.
+4. **본문 파일 작성**: 백틱·따옴표가 셸에서 깨지지 않도록 본문은 `mktemp`로 만든 임시 파일에 Write 도구로 저장합니다. 리뷰 반영으로 변경 내용이 달라졌으면 제목·본문도 맞춥니다.
+5. **생성**
+
+   ```bash
+   <pr.sh> create --base <base-branch> --head <현재 브랜치> --title "<PR 제목>" --body-file <본문 파일>
+   ```
+
+### 7. CodeRabbit 리뷰 요청
+
+PR이 새로 생성되었으면 Skill 도구로 `coderabbit-review` 스킬을 생성된 PR 번호와 함께 호출합니다 (`args: "<PR 번호>"`).
+이 저장소는 별 10개 미만 공개 저장소라 CodeRabbit 자동 리뷰가 동작하지 않기 때문입니다. 실행 여부·중복 판단은 해당 스킬이 담당합니다.
+기존 PR을 `gh pr edit`으로 갱신만 한 경우에는 호출하지 않습니다.
+
+### 8. 출력
 
 **출력 순서:**
 
 1. PR 제목 (## PR 제목)
-2. PR 본문 (마크다운 코드 블록으로 감싸서 복사하기 쉽게 제공)
+2. 생성된 PR URL
+3. 리뷰 판정과 지적 사항별 처리 (수정함 / 수정하지 않음과 이유). 문서만 변경해 생략했으면 그 사실
+4. 실행한 검증과 결과, 남은 위험이나 사용자가 결정할 것
+5. CodeRabbit 리뷰 요청 결과 (요청한 코멘트 URL 또는 건너뛴 이유)
+6. PR 본문은 다시 출력하지 않습니다 (PR 페이지에서 확인). `pr.sh create` 실행이 실패한 경우에만 본문을 마크다운 코드 블록으로 출력해 수동으로 붙여넣을 수 있게 합니다.
