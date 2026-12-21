@@ -240,6 +240,29 @@ describe("Agent apply API (e2e)", () => {
     expect(await isAvailable(otherMenu)).toBe(true);
   });
 
+  it("변경안을 만든 뒤 삭제된 메뉴는 반영하지 않고 이유를 결과에 남긴다", async () => {
+    const run = await createRun();
+    await prisma.menu.update({
+      where: { id: croffle.id },
+      data: { deletedAt: new Date() },
+    });
+
+    const response = await apply(run.publicId).expect(200);
+
+    expect(response.body.complete).toBe(true);
+    expect(response.body.results).toEqual([
+      expect.objectContaining({
+        kind: "menu",
+        ok: false,
+        code: "AGENT_MENU_DELETED",
+        message: "변경안을 만든 뒤 삭제된 메뉴라 반영하지 않았습니다.",
+      }),
+      expect.objectContaining({ kind: "closure", ok: true }),
+    ]);
+    expect(await isAvailable(croffle)).toBe(true);
+    expect(await closureCount()).toBe(1);
+  });
+
   it("기존 API의 요청 검증(@Validate 스키마)을 그대로 거친다", async () => {
     const run = await createRun({
       proposal: {

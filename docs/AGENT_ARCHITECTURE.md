@@ -190,7 +190,7 @@ type AgentProposal = {
 4. 휴무는 날짜마다 `BusinessHoursService.createClosure`(`POST .../closures`와 같은 경로)를 호출합니다.
 5. 항목을 처리할 때마다 성공·실패를 `AgentRun.results`에 누적 저장하고 응답으로 돌려줍니다. 실패한 항목은 콘솔이 같은 API에서 받을 오류 `code`·`message`를 그대로 담습니다(`GlobalExceptionFilter.describe`).
 
-기존 메뉴 수정 API는 삭제된 메뉴도 수정합니다(`whereMenuInStore`에 `deletedAt` 조건이 없음). 콘솔과 같은 동작이며, 고칠지는 별도로 정합니다.
+기존 메뉴 수정 API는 삭제된 메뉴도 수정합니다(`whereMenuInStore`에 `deletedAt` 조건이 없음). 그래서 적용은 반영 직전에 `MenuService.getMenuUnique`로 다시 조회해, 변경안을 만든 뒤 삭제된 메뉴는 바꾸지 않고 `AGENT_MENU_DELETED`("변경안을 만든 뒤 삭제된 메뉴라 반영하지 않았습니다.")를 결과에 남깁니다. 콘솔은 이 문장을 그대로 보여 줍니다.
 
 항목을 하나의 트랜잭션으로 묶지 않으므로 **일부만 성공할 수 있습니다.** 예를 들어 그 사이 같은 날짜에 휴무가 등록됐다면 휴무는 `CLOSURE_ALREADY_EXISTS`로 실패하고 품절은 그대로 적용됩니다. 화면은 `results`로 항목마다 결과를 보여 줍니다.
 
