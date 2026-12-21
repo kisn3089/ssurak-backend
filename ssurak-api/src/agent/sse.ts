@@ -38,6 +38,8 @@ export function openSse<S extends z.ZodTypeAny>(
     clearInterval(heartbeat);
     if (!res.writableEnded) controller.abort(new Error("client disconnected"));
   });
+  // prepare가 도는 사이 이미 끊겼으면 'close'는 지나갔다
+  if (res.destroyed) controller.abort(new Error("client disconnected"));
 
   return {
     signal: controller.signal,

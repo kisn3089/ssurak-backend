@@ -199,6 +199,7 @@ export class AgentService {
     yield { type: "run", runId: turn.runId, threadId: turn.threadId };
 
     let outcome: Outcome;
+    let failureCode: string | undefined;
     try {
       outcome = yield* this.loop(input, toolbox, state, signal);
     } catch (error) {
@@ -213,16 +214,30 @@ export class AgentService {
         );
         return;
       }
-      if (!signal.aborted && !(error instanceof AgentUpstreamError))
-        throw error;
-      this.logger.warn(
-        `agent run ${turn.runId} upstream failed: ${String(error)}`
-      );
+      // 모델 실패·시간 초과가 아니면 도구 실행(DB) 등 서버 쪽 오류다. 점주에게는 같은 실패로 보이되 기록은 구분한다.
+      const internal =
+        !signal.aborted && !(error instanceof AgentUpstreamError);
+      if (internal) {
+        this.logger.error(
+          `agent run ${turn.runId} internal error: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`
+        );
+      } else {
+        this.logger.warn(
+          `agent run ${turn.runId} upstream failed: ${String(error)}`
+        );
+      }
       outcome = { status: "FAILED", code: "AGENT_UPSTREAM_FAILED" };
+      failureCode = internal ? "INTERNAL_ERROR" : undefined;
       if (state.completedTurns === 0) await this.refundRate(turn.rateKeys);
     }
 
-    const expiresAt = await this.save(turn, state, outcome, startedAt);
+    const expiresAt = await this.save(
+      turn,
+      state,
+      outcome,
+      startedAt,
+      failureCode
+    );
 
     if (outcome.status === "PROPOSED" && expiresAt) {
       yield {

@@ -20,7 +20,7 @@ import {
   type AgentModelEvent,
   type AgentModelRequest,
 } from "src/agent/agent.client";
-import { MAX_MODEL_CALLS } from "src/agent/agent.service";
+import { AgentService, MAX_MODEL_CALLS } from "src/agent/agent.service";
 import { AppModule } from "src/app/app.module";
 import { getBusinessDate, shiftBusinessDate } from "src/common/business-hours";
 import { PrismaService } from "src/prisma/prisma.service";
@@ -363,6 +363,41 @@ describe("Agent messages API (e2e, 가짜 모델)", () => {
     expect(Date.now() - startedAt).toBeLessThan(5000);
     expect(events.map((e) => e.type)).toEqual(["run", "error", "done"]);
     expect(events[1]).toMatchObject({ code: "AGENT_UPSTREAM_FAILED" });
+  });
+
+  it("모델 응답을 하나도 못 받고 실패하면 호출 한도를 돌려준다", async () => {
+    model.scripts = [
+      async function* () {
+        yield { type: "text-delta", delta: "" };
+        throw new Error("boom");
+      },
+    ];
+
+    const events = await stream("메뉴 알려줘");
+
+    expect(events.map((e) => e.type)).toEqual(["run", "error", "done"]);
+    // 모델 실패가 아닌 서버 쪽 오류도 기록은 남긴다
+    const run = await prisma.agentRun.findFirstOrThrow({
+      where: { storeId: domain.store.id },
+    });
+    expect(run).toMatchObject({
+      status: AgentRunStatus.FAILED,
+      failureCode: "INTERNAL_ERROR",
+    });
+    const used = await redis.get(`agent:rate:${domain.owner.publicId}:${IP}`);
+    expect(Number(used ?? 0)).toBe(0);
+  });
+
+  it("AGENT_ENABLED=false면 503 JSON이고 모델을 부르지 않는다", async () => {
+    const service = app.get(AgentService);
+    Reflect.set(service, "enabled", false);
+    try {
+      const response = await send("메뉴 알려줘").expect(503);
+      expect(String(response.body)).toContain("AGENT_DISABLED");
+      expect(model.requests).toHaveLength(0);
+    } finally {
+      Reflect.set(service, "enabled", true);
+    }
   });
 
   it("답변만 하면 ANSWERED로 저장하고, 같은 대화의 다음 요청에 이전 턴을 넣는다", async () => {
