@@ -19,6 +19,7 @@ import { AppModule } from "src/app/app.module";
 import { getBusinessDate } from "src/common/business-hours";
 import { OPENAI_CLIENT } from "src/common/ai/openai.module";
 import { PrismaService } from "src/prisma/prisma.service";
+import { RATE_REFUND_SCRIPT } from "src/redis/fixed-window-rate";
 import { REDIS_CLIENT } from "src/redis/redis.module";
 import { cleanupOwner } from "test/helpers/seed-owner";
 import { seedEvalFixture, type EvalFixture, type EvalStore } from "./fixtures";
@@ -94,9 +95,9 @@ describe(`agent golden set (${config.model})`, () => {
   let prisma: PrismaService;
   let agent: AgentService;
   let fixture: EvalFixture;
-  // 평가 호출이 개발 환경의 전역 일일 한도를 써 버리지 않게 끝나면 돌려준다
-  let prepared = 0;
-  const dailyKey = `agent:daily:${new Date().toISOString().slice(0, 10)}`;
+  // 평가 호출이 개발 환경의 전역 일일 한도를 써 버리지 않게 끝나면 돌려준다.
+  // 서비스가 이미 환불한 실행(완료된 모델 턴 없이 실패)은 빼고, 실행마다 쓴 날짜 키로 돌려준다.
+  const dailyKeys: string[] = [];
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
@@ -116,7 +117,8 @@ describe(`agent golden set (${config.model})`, () => {
 
   afterAll(async () => {
     if (fixture) await cleanupOwner(prisma, fixture.owner.id);
-    if (prepared) await app.get<Redis>(REDIS_CLIENT).decrby(dailyKey, prepared);
+    const redis = app?.get<Redis>(REDIS_CLIENT);
+    for (const key of dailyKeys) await redis?.eval(RATE_REFUND_SCRIPT, 1, key);
     await app?.close();
   });
 
@@ -131,7 +133,13 @@ describe(`agent golden set (${config.model})`, () => {
         // 새벽 사례는 매장 크기와 무관하므로 첫 매장 차례에만 돈다
         if (golden.store === "early" && target !== fixture.stores[0]) continue;
         for (let repeat = 1; repeat <= config.repeats; repeat++) {
-          tasks.push(() => runCase(golden, store, repeat));
+          // 한 건의 서버 오류로 전체 결과를 잃지 않게 빼고 넘어간다. 요약의 실행 수가 줄어든다.
+          tasks.push(() =>
+            runCase(golden, store, repeat).catch((error: unknown) => {
+              console.error(`${golden.id} #${repeat} 중단: ${String(error)}`);
+              return null;
+            })
+          );
         }
       }
     }
@@ -168,15 +176,19 @@ describe(`agent golden set (${config.model})`, () => {
       let events: AgentStreamEvent[] = [];
       let latencyMs = 0;
       const runIds: string[] = [];
+      const rateKeys = new Map<string, string | undefined>();
 
       for (const message of golden.messages) {
-        prepared += 1;
         const turn = await agent.prepare(fixture.owner, target.store.publicId, {
           threadId,
           message,
         });
         threadId = turn.threadId;
         runIds.push(turn.runId);
+        rateKeys.set(
+          turn.runId,
+          turn.rateKeys.find((key) => key.startsWith("agent:daily:"))
+        );
         events = [];
         const startedAt = performance.now();
         latencyMs = 0;
@@ -198,11 +210,17 @@ describe(`agent golden set (${config.model})`, () => {
         where: { publicId: { in: runIds } },
         select: {
           publicId: true,
+          status: true,
           inputTokens: true,
           outputTokens: true,
           steps: true,
         },
       });
+      for (const run of runs) {
+        const key = rateKeys.get(run.publicId);
+        const refunded = run.status === "FAILED" && run.inputTokens === 0;
+        if (key && !refunded) dailyKeys.push(key);
+      }
       const proposalEvent = events.find((e) => e.type === "proposal");
       const proposed =
         proposalEvent?.type === "proposal"
