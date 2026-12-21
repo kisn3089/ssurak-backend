@@ -73,8 +73,8 @@ export class AgentApplyService {
         });
         if (claimed.count === 0) return false;
 
-        const run = await tx.agentRun.findUniqueOrThrow({
-          where: { publicId: runId },
+        const run = await tx.agentRun.findFirstOrThrow({
+          where: scope,
           select: { proposal: true },
         });
         const proposal = agentProposalSchema.parse(run.proposal);
