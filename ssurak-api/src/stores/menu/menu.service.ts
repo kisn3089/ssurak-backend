@@ -272,6 +272,42 @@ export class MenuService {
     });
   }
 
+  /**
+   * 여러 메뉴의 판매 여부를 한 번에 바꾼다. 호출한 트랜잭션 안에서만 쓴다.
+   * 현재 값이 `!isAvailable`이고 삭제되지 않은 이 매장의 메뉴만 바꾸며, 바뀐 개수를 돌려준다.
+   * 호출한 쪽은 개수가 요청과 다르면 그 사이 값이 바뀐 것으로 보고 트랜잭션을 되돌린다.
+   */
+  async setAvailabilityInTx(
+    tx: Tx,
+    storeId: bigint,
+    menuPublicIds: string[],
+    isAvailable: boolean
+  ): Promise<number> {
+    if (menuPublicIds.length === 0) return 0;
+
+    // 관계 필터를 UPDATE에 넣지 않는다. 대상 id를 먼저 좁히고, 조건 확인과 변경은
+    // 스칼라 조건만 가진 UPDATE 한 문장으로 해야 동시 변경과 원자적으로 비교된다.
+    const targets = await tx.menu.findMany({
+      where: {
+        publicId: { in: menuPublicIds },
+        deletedAt: null,
+        category: { storeId },
+      },
+      select: { id: true },
+    });
+
+    const { count } = await tx.menu.updateMany({
+      where: {
+        id: { in: targets.map((menu) => menu.id) },
+        isAvailable: !isAvailable,
+        deletedAt: null,
+      },
+      data: { isAvailable },
+    });
+
+    return count;
+  }
+
   private async resolveCategoryMove(
     tx: Tx,
     client: Owner,

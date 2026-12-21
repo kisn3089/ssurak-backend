@@ -52,5 +52,6 @@ import { OpenAiModule } from "src/common/ai/openai.module";
     TableService,
     SessionService,
   ],
+  exports: [MenuService, BusinessHoursService],
 })
 export class StoreModule {}

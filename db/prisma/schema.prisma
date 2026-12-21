@@ -79,7 +79,8 @@ model Owner {
   createdAt      DateTime  @default(now()) @map("created_at")
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
-  stores Store[]
+  stores    Store[]
+  agentRuns AgentRun[]
 
   @@map("owner")
 }
@@ -122,6 +123,7 @@ model Store {
   /// 관계 필드명을 `businessHours`로 두어 조회 결과 모양이 곧 API 응답 모양이 되게 한다.
   businessHours StoreBusinessHour[]
   closures      StoreClosure[]
+  agentRuns     AgentRun[]
 
   @@map("store")
 }
@@ -519,3 +521,52 @@ model TableSession {
   @@map("table_session")
 }
 
+enum AgentRunStatus {
+  /**
+   * 답변이나 되묻기로 끝남
+   */
+  ANSWERED
+  /**
+   * 변경안이 점주 승인을 기다림
+   */
+  PROPOSED
+  APPLIED
+  FAILED
+}
+
+/**
+ * 점주 운영 에이전트의 실행 한 번(점주 메시지 하나 + 결과).
+ * 대화(threadId), 변경안(proposal), 실행 기록(steps)을 한 행에 둔다.
+ * 조회는 항상 ownerId·storeId로 묶는다 — threadId는 클라이언트가 보내는 값이다.
+ */
+model AgentRun {
+  id           BigInt         @id @default(autoincrement())
+  publicId     String         @unique @default(cuid(2)) @map("public_id")
+  threadId     String         @map("thread_id") @db.VarChar(32)
+  ownerId      BigInt         @map("owner_id")
+  storeId      BigInt         @map("store_id")
+  status       AgentRunStatus
+  message      String         @db.VarChar(500)
+  reply        String?        @db.Text
+  /// 도구 이름, 인자, 결과 요약, 소요 시간
+  /// [AgentRunSteps]
+  steps        Json
+  /// 서버가 검증·계산한 변경안과 변경 전 값. 적용 API는 이 값만 쓴다.
+  /// [AgentProposal]
+  proposal     Json?
+  expiresAt    DateTime?      @map("expires_at")
+  appliedAt    DateTime?      @map("applied_at")
+  failureCode  String?        @map("failure_code") @db.VarChar(40)
+  model        String         @db.VarChar(60)
+  inputTokens  Int            @default(0) @map("input_tokens")
+  outputTokens Int            @default(0) @map("output_tokens")
+  latencyMs    Int            @default(0) @map("latency_ms")
+  createdAt    DateTime       @default(now()) @map("created_at")
+
+  owner Owner @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, threadId, createdAt])
+  @@index([createdAt])
+  @@map("agent_run")
+}

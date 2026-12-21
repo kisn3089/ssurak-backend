@@ -123,12 +123,14 @@ export class BusinessHoursService {
     });
   }
 
+  /** `tx`를 받으면 그 트랜잭션 안에서 등록한다(에이전트 변경안 적용). */
   async createClosure(
     client: Owner,
     storeId: string,
-    createPayload: CreateClosurePayloadDto
+    createPayload: CreateClosurePayloadDto,
+    tx: Tx = this.prismaService
   ): Promise<PublicStoreClosure> {
-    const store = await this.assertStoreBelongsToOwner(client, storeId);
+    const store = await this.assertStoreBelongsToOwner(client, storeId, tx);
 
     this.assertSpecialHoursWithinBusinessDay(
       store.businessDayCutoff,
@@ -137,7 +139,7 @@ export class BusinessHoursService {
     );
 
     try {
-      return await this.prismaService.storeClosure.create({
+      return await tx.storeClosure.create({
         data: {
           storeId: store.id,
           date: createPayload.date,

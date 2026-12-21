@@ -22,6 +22,8 @@ export default async () => {
       await import("./dto/response/admin.dto.js"),
     ["./dto/response/owner.dto.js"]:
       await import("./dto/response/owner.dto.js"),
+    ["./dto/response/agent.dto.js"]:
+      await import("./dto/response/agent.dto.js"),
   };
   return {
     "@nestjs/swagger": {
@@ -423,6 +425,18 @@ export default async () => {
           {
             CartOwnerController: {
               getCartByStore: { summary: "장바구니 조회 (점주)", type: Object },
+            },
+          },
+        ],
+        [
+          import("./agent/agent.controller.js"),
+          {
+            AgentController: {
+              apply: {
+                summary:
+                  "운영 도우미 변경안 적용\n\n본문이 없다. 서버에 저장된 변경안만 적용하며, 이미 적용한 변경안은 같은 결과를 돌려준다.",
+                type: t["./dto/response/agent.dto.js"].AgentApplyResultDto,
+              },
             },
           },
         ],

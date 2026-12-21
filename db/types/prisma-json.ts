@@ -6,11 +6,17 @@ import type {
   MenuOptionTrigger as _MenuOptionTrigger,
   OrderItemOptionSnapshot as _OrderItemOptionSnapshot,
 } from "./menuOptions.type";
+import type {
+  AgentProposal as _AgentProposal,
+  AgentRunSteps as _AgentRunSteps,
+} from "./agent.type";
 
 declare global {
   namespace PrismaJson {
     type MenuOptionTrigger = _MenuOptionTrigger;
     type OrderItemOptionSnapshot = _OrderItemOptionSnapshot;
+    type AgentProposal = _AgentProposal;
+    type AgentRunSteps = _AgentRunSteps;
   }
 }
 

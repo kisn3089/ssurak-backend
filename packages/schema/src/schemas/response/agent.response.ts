@@ -1,0 +1,38 @@
+import z from "zod";
+import { isoDateTime } from "./common.response";
+
+export const agentProposalSchema = z.object({
+  menus: z.array(
+    z.object({
+      menuId: z.string().describe("메뉴 고유 ID"),
+      name: z.string().describe("메뉴 이름"),
+      categoryName: z.string().describe("카테고리 이름"),
+      from: z.boolean().describe("제안 시점의 판매 여부"),
+      to: z.boolean().describe("적용 후 판매 여부"),
+      activeOrderCount: z
+        .number()
+        .int()
+        .describe("제안 시점에 이 메뉴가 들어 있던 진행 중 주문 수"),
+    })
+  ),
+  closures: z.array(
+    z.object({
+      date: z.string().describe("휴무 영업일 (YYYY-MM-DD)"),
+      reason: z.string().nullable().describe("휴무 사유"),
+    })
+  ),
+  skipped: z
+    .array(z.string())
+    .describe("이미 원하는 상태라 변경안에서 뺀 항목의 표시 문구"),
+});
+
+export type AgentProposalResponse = z.infer<typeof agentProposalSchema>;
+
+/** 변경안 적용 결과. 이미 적용된 변경안을 다시 적용해도 같은 값을 돌려준다. */
+export const agentApplyResultSchema = z.object({
+  runId: z.string().describe("변경안 고유 ID"),
+  status: z.literal("APPLIED"),
+  appliedAt: isoDateTime().describe("적용 시각"),
+});
+
+export type AgentApplyResult = z.infer<typeof agentApplyResultSchema>;

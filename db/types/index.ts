@@ -8,3 +8,4 @@ export * from "./board.type";
 export * from "./session.type";
 export * from "./cart.type";
 export * from "./syncNotice.type";
+export * from "./agent.type";
