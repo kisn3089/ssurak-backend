@@ -28,7 +28,7 @@
 
 반대로 분리 비용은 분명합니다.
 
-- **적용은 한 트랜잭션이어야 합니다.** 품절과 휴무를 함께 저장하거나 함께 되돌리려면 `MenuService`, `BusinessHoursService`와 같은 DB 연결을 써야 합니다. 서버를 나누면 검증 로직을 복제하거나 내부 API와 서버 간 인증을 새로 만들어야 합니다.
+- **적용은 기존 API의 서비스(`MenuService`, `BusinessHoursService`)를 그대로 호출합니다.** 같은 프로세스에 있으면 검증 로직을 복제하지 않고 그 API의 검증을 그대로 씁니다. 서버를 나누면 내부 API와 서버 간 인증을 새로 만들어야 합니다.
 - JWT, `StoreAccessGuard`, 예외 필터, 배포·헬스체크 설정도 한 벌 더 필요합니다.
 
 메뉴판 인식(`MenuVisionClient`)이 이미 API 안에서 최대 55초짜리 OpenAI 호출을 처리하고 있어 같은 방식이 검증돼 있습니다.
@@ -92,7 +92,7 @@
 [콘솔] 카드 확인 → [적용]
    │ POST /agent/v1/stores/:storeId/runs/:runId/apply   (본문 없음, JSON)
    ▼
-⑤ 한 트랜잭션으로 저장. 모델은 호출하지 않음
+⑤ 항목마다 기존 API 서비스 호출, 항목별 결과 저장. 모델은 호출하지 않음
 ```
 
 ### SSE 구현 (evalur `common/http/sse.ts`와 같은 방식)
@@ -179,23 +179,25 @@ type AgentProposal = {
 
 최근 대화와 변경안을 찾는 쿼리에는 항상 `ownerId`와 `storeId`를 함께 넣습니다. `threadId`는 클라이언트가 보내는 값이라 그것만으로 조회하면 다른 점주의 대화가 섞일 수 있습니다.
 
-### 적용 트랜잭션
+### 적용: 기존 API 호출
 
-1. `PROPOSED`이고 만료되지 않은 본인 매장의 행만 `updateMany`로 `APPLIED`로 바꿉니다.
-2. 메뉴를 `from` 값과 `deletedAt: null`을 조건으로 갱신합니다. 갱신된 수가 다르면 전체를 되돌리고 `AGENT_PROPOSAL_STALE`을 반환합니다.
-3. 휴무 날짜가 오늘 영업일 이후인지 다시 확인하고 등록합니다. 날짜가 지났거나 `CLOSURE_ALREADY_EXISTS`면 같은 방식으로 되돌립니다.
+**모든 DB 변경은 콘솔이 쓰는 기존 API의 서비스를 그대로 호출합니다. 검증도 그 API가 합니다.** 에이전트 전용 쓰기 코드나 검증을 따로 두지 않습니다.
 
-구현할 때 주의할 점이 두 가지입니다.
+1. `PROPOSED`이고 만료되지 않은 본인 매장의 행만 `updateMany`로 `APPLIED`로 바꿉니다. 동시에 두 번 눌러도 한 요청만 적용합니다.
+2. 메뉴는 항목마다 `MenuService.partialUpdateMenu`(`PATCH .../menus/:menuId`와 같은 경로)에 `{ isAvailable }`를 넘깁니다.
+3. 휴무는 날짜마다 `BusinessHoursService.createClosure`(`POST .../closures`와 같은 경로)를 호출합니다.
+4. 항목별 성공·실패를 `AgentRun.results`에 남기고 응답으로 돌려줍니다. 실패한 항목은 콘솔이 같은 API에서 받을 오류 `code`·`message`를 그대로 담습니다(`GlobalExceptionFilter.describe`).
 
-- **1번이 0건이면 트랜잭션을 끝낸 뒤 상태를 다시 읽습니다.** MySQL의 기본 격리 수준에서는 같은 트랜잭션 안의 재조회가 옛 상태(`PROPOSED`)를 돌려줄 수 있습니다. 이미 `APPLIED`면 같은 성공 응답을, 기한이 지났으면 `AGENT_PROPOSAL_EXPIRED`를 반환합니다.
-- **기존 `whereMenuInStore`에는 삭제 여부 조건이 없습니다.** 일괄 변경 메서드에서 직접 추가해야 삭제된 메뉴가 바뀌지 않습니다.
+항목을 하나의 트랜잭션으로 묶지 않으므로 **일부만 성공할 수 있습니다.** 예를 들어 그 사이 같은 날짜에 휴무가 등록됐다면 휴무는 `CLOSURE_ALREADY_EXISTS`로 실패하고 품절은 그대로 적용됩니다. 화면은 `results`로 항목마다 결과를 보여 줍니다.
+
+1번이 0건이면 상태를 다시 읽습니다. 이미 `APPLIED`면 같은 성공 응답(먼저 온 요청이 아직 적용 중이면 `results: null`)을, 기한이 지났으면 `AGENT_PROPOSAL_EXPIRED`를 반환합니다.
 
 ## 7. API
 
-| 요청                                               | 응답                           |
-| -------------------------------------------------- | ------------------------------ |
-| `POST /agent/v1/stores/:storeId/messages`          | SSE (4장의 이벤트)             |
-| `POST /agent/v1/stores/:storeId/runs/:runId/apply` | `{ runId, status, appliedAt }` |
+| 요청                                               | 응답                                    |
+| -------------------------------------------------- | --------------------------------------- |
+| `POST /agent/v1/stores/:storeId/messages`          | SSE (4장의 이벤트)                      |
+| `POST /agent/v1/stores/:storeId/runs/:runId/apply` | `{ runId, status, appliedAt, results }` |
 
 메시지 요청 본문은 `{ threadId: string | null, message: string }`이고 메시지는 500자까지입니다. 오류 코드는 초안 7장과 같습니다. SSE를 연 뒤의 오류는 HTTP 상태 대신 `error` 이벤트로 보냅니다.
 
@@ -229,7 +231,7 @@ backend/
     agent.tools.ts                           조회 도구 4개, 제안 검증
     agent.client.ts, agent.prompt.ts         모델 스트림 호출
     sse.ts                                   SSE 응답 열기
-    agent-apply.service.ts                   적용 트랜잭션
+    agent-apply.service.ts                   변경안 적용(기존 API 서비스 호출)
     agent-purge.service.ts                   30일 지난 기록 삭제
   ssurak-api/src/app/app.module.ts           agent/v1 라우트
   ssurak-api/src/stores/stores.module.ts     MenuService, BusinessHoursService export
@@ -251,7 +253,7 @@ frontend/
 
 | 단계         | 작업                                         | 완료 기준                                                                    |
 | ------------ | -------------------------------------------- | ---------------------------------------------------------------------------- |
-| 1. 적용 경로 | `AgentRun`, 일괄 품절, `tx`, 적용 API        | 손으로 만든 변경안으로 동시 적용, 롤백, 만료, 다른 점주 차단 e2e 통과        |
+| 1. 적용 경로 | `AgentRun`, 기존 API로 적용, 항목별 결과     | 손으로 만든 변경안으로 동시 적용, 부분 실패, 만료, 다른 점주 차단 e2e 통과   |
 | 2. 에이전트  | 도구, 루프, 검증, SSE 메시지 API, 호출 한도  | 가짜 모델로 횟수·시간 제한, 조회 안 한 id 거절, 주문 메모 미포함 테스트 통과 |
 | 3. 평가      | 골든 셋을 메뉴 14·100·300개 매장에서 실행    | 초안 9장의 기준 충족. 기본 모델 결정                                         |
 | 4. 화면      | 운영 도우미, 변경안 카드, 캐시 무효화        | 요청 → 적용 → 메뉴·휴무 화면 반영 확인                                       |

@@ -1,12 +1,17 @@
 import { HttpException, HttpStatus, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { AgentRunStatus, type Owner } from "@ssurak/db";
+import {
+  AgentRunStatus,
+  type AgentApplyResult,
+  type AgentApplyResults,
+  type Owner,
+} from "@ssurak/db";
 import { agentProposalSchema } from "@ssurak/schema";
-import { getBusinessDate } from "src/common/business-hours";
 import {
   exceptionContentsIs,
   type ExceptionContentKeys,
 } from "src/common/constants/exceptionContents";
+import { GlobalExceptionFilter } from "src/common/filters/exception.filter";
 import { PrismaService } from "src/prisma/prisma.service";
 import { BusinessHoursService } from "src/stores/business-hours/business-hours.service";
 import { MenuService } from "src/stores/menu/menu.service";
@@ -15,25 +20,26 @@ type AppliedRun = {
   runId: string;
   status: typeof AgentRunStatus.APPLIED;
   appliedAt: Date;
+  results: AgentApplyResults | null;
 };
-
-/** 메뉴 50개 갱신 + 휴무 5건이 들어가는 트랜잭션의 여유 */
-const APPLY_TX_TIMEOUT_MS = 10_000;
 
 const agentException = (
   key: ExceptionContentKeys,
   status: HttpStatus
 ): HttpException => new HttpException(exceptionContentsIs(key), status);
 
-const stale = () => agentException("AGENT_PROPOSAL_STALE", HttpStatus.CONFLICT);
-
 /**
- * 점주가 승인한 변경안을 저장한다. 모델은 호출하지 않으며, 저장하는 값은
+ * 점주가 승인한 변경안을 적용한다. 모델은 호출하지 않으며, 적용하는 값은
  * 클라이언트 본문이 아니라 AgentRun.proposal뿐이다.
+ *
+ * 항목마다 콘솔이 쓰는 기존 API(메뉴 수정·휴무 등록)의 서비스를 그대로 호출한다.
+ * 검증도 그 API가 한다. 항목끼리 묶는 트랜잭션은 없어서 일부만 성공할 수 있고,
+ * 항목별 성공·실패를 results에 남긴다.
  */
 @Injectable()
 export class AgentApplyService {
   private readonly enabled: boolean;
+  private readonly errors = new GlobalExceptionFilter();
 
   constructor(
     private readonly prismaService: PrismaService,
@@ -55,96 +61,98 @@ export class AgentApplyService {
 
     const store = await this.prismaService.store.findFirstOrThrow({
       where: { publicId: storeId, ownerId: client.id },
-      select: { id: true, timezone: true, businessDayCutoff: true },
+      select: { id: true },
     });
     const scope = { publicId: runId, ownerId: client.id, storeId: store.id };
     const now = new Date();
 
-    const applied = await this.prismaService.$transaction(
-      async (tx) => {
-        // 선점. 동시에 두 번 눌러도 행 잠금 때문에 한 요청만 1건을 얻는다.
-        const claimed = await tx.agentRun.updateMany({
-          where: {
-            ...scope,
-            status: AgentRunStatus.PROPOSED,
-            expiresAt: { gt: now },
-          },
-          data: { status: AgentRunStatus.APPLIED, appliedAt: now },
-        });
-        if (claimed.count === 0) return false;
-
-        const run = await tx.agentRun.findFirstOrThrow({
-          where: scope,
-          select: { proposal: true },
-        });
-        const proposal = agentProposalSchema.parse(run.proposal);
-
-        for (const isAvailable of [false, true]) {
-          const menuIds = proposal.menus
-            .filter((menu) => menu.to === isAvailable)
-            .map((menu) => menu.menuId);
-          const count = await this.menuService.setAvailabilityInTx(
-            tx,
-            store.id,
-            menuIds,
-            isAvailable
-          );
-          if (count !== menuIds.length) throw stale();
-        }
-
-        // 제안 뒤 영업일이 넘어갔으면 지난 날짜를 휴무로 만들지 않는다.
-        const today = getBusinessDate(now, store);
-        for (const closure of proposal.closures) {
-          if (closure.date < today) throw stale();
-          try {
-            await this.businessHoursService.createClosure(
-              client,
-              storeId,
-              { date: closure.date, reason: closure.reason },
-              tx
-            );
-          } catch (error) {
-            if (isClosureConflict(error)) throw stale();
-            throw error;
-          }
-        }
-
-        return true;
+    // 선점. 동시에 두 번 눌러도 한 요청만 1건을 얻는다.
+    const claimed = await this.prismaService.agentRun.updateMany({
+      where: {
+        ...scope,
+        status: AgentRunStatus.PROPOSED,
+        expiresAt: { gt: now },
       },
-      { timeout: APPLY_TX_TIMEOUT_MS }
-    );
-
-    if (applied) {
-      return { runId, status: AgentRunStatus.APPLIED, appliedAt: now };
-    }
-
-    // 트랜잭션 밖에서 다시 읽는다. 안에서 읽으면 MySQL 기본 격리 수준(REPEATABLE READ)이
-    // 동시 요청이 커밋하기 전의 스냅샷(PROPOSED)을 돌려줄 수 있다.
-    const current = await this.prismaService.agentRun.findFirst({
-      where: scope,
-      select: { status: true, appliedAt: true },
+      data: { status: AgentRunStatus.APPLIED, appliedAt: now },
     });
 
-    if (current?.status === AgentRunStatus.APPLIED && current.appliedAt) {
-      return {
-        runId,
-        status: AgentRunStatus.APPLIED,
-        appliedAt: current.appliedAt,
-      };
+    if (claimed.count === 0) {
+      const current = await this.prismaService.agentRun.findFirst({
+        where: scope,
+        select: { status: true, appliedAt: true, results: true },
+      });
+      if (current?.status === AgentRunStatus.APPLIED && current.appliedAt) {
+        return {
+          runId,
+          status: AgentRunStatus.APPLIED,
+          appliedAt: current.appliedAt,
+          results: current.results,
+        };
+      }
+      if (current?.status === AgentRunStatus.PROPOSED) {
+        throw agentException("AGENT_PROPOSAL_EXPIRED", HttpStatus.CONFLICT);
+      }
+      throw agentException("AGENT_PROPOSAL_NOT_FOUND", HttpStatus.NOT_FOUND);
     }
-    if (current?.status === AgentRunStatus.PROPOSED) {
-      throw agentException("AGENT_PROPOSAL_EXPIRED", HttpStatus.CONFLICT);
-    }
-    throw agentException("AGENT_PROPOSAL_NOT_FOUND", HttpStatus.NOT_FOUND);
-  }
-}
 
-function isClosureConflict(error: unknown): boolean {
-  if (!(error instanceof HttpException)) return false;
-  const body = error.getResponse();
-  return (
-    typeof body === "object" &&
-    "code" in body &&
-    body.code === exceptionContentsIs("CLOSURE_ALREADY_EXISTS").code
-  );
+    const run = await this.prismaService.agentRun.findFirstOrThrow({
+      where: scope,
+      select: { proposal: true },
+    });
+    const proposal = agentProposalSchema.parse(run.proposal);
+
+    const results: AgentApplyResults = [];
+    for (const menu of proposal.menus) {
+      results.push(
+        await this.attempt(
+          { kind: "menu", target: menu.menuId, label: menu.name },
+          "PATCH",
+          `/stores/${storeId}/menus/${menu.menuId}`,
+          () =>
+            this.menuService.partialUpdateMenu(client, storeId, menu.menuId, {
+              isAvailable: menu.to,
+            })
+        )
+      );
+    }
+    for (const closure of proposal.closures) {
+      results.push(
+        await this.attempt(
+          { kind: "closure", target: closure.date, label: closure.date },
+          "POST",
+          `/stores/${storeId}/closures`,
+          () =>
+            this.businessHoursService.createClosure(client, storeId, {
+              date: closure.date,
+              reason: closure.reason,
+            })
+        )
+      );
+    }
+
+    await this.prismaService.agentRun.updateMany({
+      where: scope,
+      data: { results },
+    });
+
+    return { runId, status: AgentRunStatus.APPLIED, appliedAt: now, results };
+  }
+
+  /** 기존 API 하나를 호출하고, 실패하면 콘솔이 받을 것과 같은 code·message로 기록한다. */
+  private async attempt(
+    item: Pick<AgentApplyResult, "kind" | "target" | "label">,
+    method: string,
+    path: string,
+    call: () => Promise<unknown>
+  ): Promise<AgentApplyResult> {
+    try {
+      await call();
+      return { ...item, ok: true, code: null, message: null };
+    } catch (error) {
+      const { code, message } = this.errors.describe(error, path, method);
+      // 필터가 만드는 message는 항상 한 문장이지만 타입은 class-validator 형식(string[])도 허용한다
+      const text = Array.isArray(message) ? message[0] : message;
+      return { ...item, ok: false, code: code ?? null, message: text ?? null };
+    }
+  }
 }

@@ -47,11 +47,27 @@ export const agentProposalSchema = z
 
 export type AgentProposalResponse = z.infer<typeof agentProposalSchema>;
 
-/** 변경안 적용 결과. 이미 적용된 변경안을 다시 적용해도 같은 값을 돌려준다. */
+export const agentApplyItemResultSchema = z.object({
+  kind: z.enum(["menu", "closure"]),
+  target: z.string().describe("메뉴 고유 ID 또는 휴무 날짜"),
+  label: z.string().describe("메뉴 이름 또는 날짜"),
+  ok: z.boolean(),
+  code: z.string().nullable().describe("실패했을 때 기존 API의 오류 코드"),
+  message: z.string().nullable().describe("실패했을 때 기존 API의 오류 문장"),
+});
+
+/**
+ * 변경안 적용 결과. 항목마다 기존 메뉴 수정·휴무 등록 API를 호출하므로 일부만 성공할 수 있다.
+ * 이미 적용된 변경안을 다시 적용해도 같은 값을 돌려준다.
+ */
 export const agentApplyResultSchema = z.object({
   runId: z.string().describe("변경안 고유 ID"),
   status: z.literal("APPLIED"),
   appliedAt: isoDateTime().describe("적용 시각"),
+  results: z
+    .array(agentApplyItemResultSchema)
+    .nullable()
+    .describe("항목별 결과. 다른 요청이 아직 적용 중이면 null"),
 });
 
 export type AgentApplyResult = z.infer<typeof agentApplyResultSchema>;

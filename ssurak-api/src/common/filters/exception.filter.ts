@@ -71,6 +71,18 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     return response.status(body.status).json(body);
   }
 
+  /**
+   * HTTP 응답 없이 예외를 API 오류 본문으로 바꾼다. 에이전트가 기존 API를 서비스로 호출했을 때
+   * 콘솔이 받는 것과 같은 code·message를 얻는 데 쓴다.
+   */
+  describe(exception: unknown, path: string, method: string): Exception {
+    return this.toException(exception, {
+      path,
+      method,
+      timestamp: new Date().toISOString(),
+    });
+  }
+
   private toException(exception: unknown, context: Context): Exception {
     if (exception instanceof Prisma.PrismaClientKnownRequestError) {
       return this.fromPrismaException(exception, context);
