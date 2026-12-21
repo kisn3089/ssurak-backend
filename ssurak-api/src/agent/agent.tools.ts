@@ -388,7 +388,7 @@ export class AgentToolbox {
           storeId: this.store.id,
           date: { in: [...closureTargets.keys()] },
         },
-        select: { date: true },
+        select: { date: true, openMinute: true, closeMinute: true },
       }),
     ]);
 
@@ -420,10 +420,19 @@ export class AgentToolbox {
       });
     }
 
-    const existing = new Set(existingClosures.map((closure) => closure.date));
+    // 시간이 있는 행은 휴무가 아니라 특별 영업이다. 기존 일정 수정은 지원하지 않는다.
+    const existing = new Map(
+      existingClosures.map((closure) => [
+        closure.date,
+        closure.openMinute === null || closure.closeMinute === null,
+      ])
+    );
     for (const [date, reason] of closureTargets) {
-      if (existing.has(date)) {
-        skipped.push(`${date}(${weekdayOf(date)}): 이미 휴무로 등록됨`);
+      const fullDay = existing.get(date);
+      if (fullDay !== undefined) {
+        skipped.push(
+          `${date}(${weekdayOf(date)}): ${fullDay ? "이미 휴무로 등록됨" : "특별 영업이 등록되어 있어 휴무로 바꿀 수 없음(영업시간 설정에서 수정)"}`
+        );
         continue;
       }
       proposal.closures.push({ date, reason });

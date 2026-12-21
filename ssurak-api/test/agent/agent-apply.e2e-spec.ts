@@ -1,4 +1,5 @@
 import { INestApplication } from "@nestjs/common";
+import { accessTokenResponseSchema } from "@ssurak/schema";
 import { AgentRunStatus, type AgentProposal, type Menu } from "@ssurak/db";
 import request from "supertest";
 import {
@@ -40,12 +41,14 @@ describe("Agent apply API (e2e)", () => {
 
   const api = () => request(app.getHttpServer());
   const signIn = async (seeded: SeededOwner) =>
-    (
-      await api()
-        .post("/auth/v1/owner/signin")
-        .send({ email: seeded.email, password: seeded.password })
-        .expect(201)
-    ).body.accessToken as string;
+    accessTokenResponseSchema.parse(
+      (
+        await api()
+          .post("/auth/v1/owner/signin")
+          .send({ email: seeded.email, password: seeded.password })
+          .expect(201)
+      ).body
+    ).accessToken;
   const applyPath = (runId: string, store = storeId) =>
     `/agent/v1/stores/${store}/runs/${runId}/apply`;
   const apply = (runId: string, bearer = token, store = storeId) =>

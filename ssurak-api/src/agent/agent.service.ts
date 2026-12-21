@@ -368,7 +368,8 @@ export class AgentService {
         return {
           kind: "output",
           output: {
-            result: "변경할 항목이 없습니다. 모두 이미 원하는 상태입니다.",
+            result:
+              "변경할 항목이 없습니다. skipped의 이유를 점주에게 그대로 알려 주세요.",
             skipped: result.skipped,
           },
         };

@@ -365,6 +365,42 @@ describe("Agent messages API (e2e, 가짜 모델)", () => {
     expect(events[1]).toMatchObject({ code: "AGENT_UPSTREAM_FAILED" });
   });
 
+  it("휴무 변경안: 이미 휴무·특별 영업인 날은 빼고, 90일 밖 날짜는 거절한다", async () => {
+    const dayAfter = shiftBusinessDate(tomorrow, 1);
+    const far = shiftBusinessDate(tomorrow, 100);
+    await prisma.storeClosure.createMany({
+      data: [
+        { storeId: domain.store.id, date: tomorrow },
+        {
+          storeId: domain.store.id,
+          date: dayAfter,
+          openMinute: 600,
+          closeMinute: 900,
+        },
+      ],
+    });
+    const closures = (...dates: string[]) =>
+      functionCall("propose_changes", {
+        operations: dates.map((date) => ({
+          type: "closure.create",
+          date,
+          reason: null,
+        })),
+      });
+    model.scripts = [
+      closures(far),
+      closures(tomorrow, dayAfter),
+      answer("둘 다 바꿀 수 없어요."),
+    ];
+
+    const events = await stream("휴무 잡아 줘");
+
+    expect(events.at(-1)).toEqual({ type: "done", status: "ANSWERED" });
+    expect(model.requests[1]).toContain(`사이여야 합니다: ${far}`);
+    expect(model.requests[2]).toContain("이미 휴무로 등록됨");
+    expect(model.requests[2]).toContain("특별 영업이 등록되어 있어");
+  });
+
   it("모델 응답을 하나도 못 받고 실패하면 호출 한도를 돌려준다", async () => {
     model.scripts = [
       async function* () {
