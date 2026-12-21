@@ -126,6 +126,8 @@ export class AgentToolbox {
   private readonly menus = new Map<string, AgentProposalMenu>();
   private readonly closures = new Map<string, AgentProposalClosure>();
   private readonly skipped = new Map<string, string>();
+  /** 이번 실행에서 이미 한 메뉴 검색 조건. 빈 결과에 같은 검색을 되풀이하다 호출 한도에 걸리는 것을 막는다. */
+  private readonly searched = new Set<string>();
   private readonly errors = new GlobalExceptionFilter();
   readonly today: string;
 
@@ -166,6 +168,18 @@ export class AgentToolbox {
   ): Promise<ToolResult> {
     const query = searchTerm(args.query);
     const categoryName = searchTerm(args.categoryName);
+    const key = JSON.stringify([query, categoryName, args.isAvailable]);
+    if (this.searched.has(key)) {
+      return {
+        ok: false,
+        summary: "같은 검색 반복",
+        output: {
+          error:
+            "같은 조건으로 이미 검색했고 결과는 그대로다. 다시 검색하지 말고 앞 결과로 답한다.",
+        },
+      };
+    }
+    this.searched.add(key);
     const where = {
       deletedAt: null,
       category: {
@@ -197,6 +211,9 @@ export class AgentToolbox {
       summary: total === 0 ? "일치하는 메뉴 없음" : `메뉴 ${total}개 확인`,
       output: {
         total,
+        ...(total === 0 && {
+          note: "이 매장에 해당 메뉴가 없다. 다른 이름이 확실하지 않으면 찾지 못했다고 답한다.",
+        }),
         truncated: total > menus.length,
         menus: menus.map((menu) => ({
           id: menu.publicId,

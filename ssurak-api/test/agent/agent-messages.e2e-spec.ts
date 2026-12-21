@@ -356,6 +356,29 @@ describe("Agent messages API (e2e, 가짜 모델)", () => {
     }
   });
 
+  it("'전체'를 와일드카드로 채운 검색도 조건 없이 찾고, 같은 검색을 되풀이하면 막는다", async () => {
+    model.scripts = [
+      functionCall("search_menus", {
+        query: "크로플",
+        categoryName: ".*",
+        isAvailable: null,
+      }),
+      functionCall("search_menus", {
+        query: ".*크로플.*",
+        categoryName: "",
+        isAvailable: null,
+      }),
+      answer("크로플은 2개예요."),
+    ];
+
+    const events = await stream("크로플 메뉴 뭐 있어?");
+
+    expect(events.filter((e) => e.type === "tool-result")).toMatchObject([
+      { ok: true, summary: "메뉴 2개 확인" },
+      { ok: false, summary: "같은 검색 반복" },
+    ]);
+  });
+
   it("한 번에 50개를 넘는 메뉴는 담지 않고 상한을 알려 준다", async () => {
     model.scripts = [
       functionCall("set_menu_availability", {
