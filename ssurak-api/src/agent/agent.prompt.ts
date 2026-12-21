@@ -34,11 +34,13 @@ export type HistoryRun = {
   proposal: AgentProposal | null;
 };
 
+const DAY_WORDS = ["오늘", "내일", "모레", "글피"];
+
 /** 오늘 영업일과 날짜·요일 표. 모델이 날짜를 계산하지 않게 한다. */
 export function buildDateContext(today: string, timezone: string): string {
   const rows = Array.from({ length: DATE_TABLE_DAYS }, (_, offset) => {
     const date = shiftBusinessDate(today, offset);
-    const label = offset === 0 ? " (오늘)" : offset === 1 ? " (내일)" : "";
+    const label = DAY_WORDS[offset] ? ` (${DAY_WORDS[offset]})` : "";
     return `${date} ${weekdayOf(date)}${label}`;
   });
   return `[날짜표] 매장 시간대 ${timezone}, 영업일 기준\n${rows.join("\n")}`;

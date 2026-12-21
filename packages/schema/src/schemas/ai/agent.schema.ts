@@ -12,12 +12,12 @@ export const searchMenusArgsSchema = z.object({
     .string()
     .nullable()
     .describe(
-      "메뉴 이름에 포함된 단어. 띄어쓰기 없이 핵심 단어만. 없으면 null"
+      "메뉴 이름에 포함된 단어. 띄어쓰기 없이 핵심 단어만. 전체면 null(.* 같은 와일드카드 금지)"
     ),
   categoryName: z
     .string()
     .nullable()
-    .describe("카테고리 이름에 포함된 단어. 없으면 null"),
+    .describe("카테고리 이름에 포함된 단어. 전체면 null(.* 같은 와일드카드 금지)"),
   isAvailable: z
     .boolean()
     .nullable()
