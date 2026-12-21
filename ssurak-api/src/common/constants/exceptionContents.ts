@@ -95,11 +95,6 @@ const EXCEPTION_CONTENTS = {
     message:
       "요청을 처리하지 못했습니다. 대상을 조금 더 구체적으로 말씀해 주세요.",
   },
-  AGENT_PROPOSAL_INVALID: {
-    code: "AGENT_PROPOSAL_INVALID",
-    message:
-      "변경안을 만들지 못했습니다. 대상을 조금 더 구체적으로 말씀해 주세요.",
-  },
   AGENT_PROPOSAL_NOT_FOUND: {
     code: "AGENT_PROPOSAL_NOT_FOUND",
     message: "적용할 변경안을 찾을 수 없습니다.",

@@ -5,7 +5,6 @@ import {
   Logger,
   Param,
   Post,
-  Req,
   Res,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
@@ -16,7 +15,7 @@ import {
   storeIdAndRunIdParamsSchema,
   storeIdParamsSchema,
 } from "@ssurak/schema";
-import type { Request, Response } from "express";
+import type { Response } from "express";
 import { exceptionContentsIs } from "src/common/constants/exceptionContents";
 import { Client } from "src/decorators/client.decorator";
 import { JwtAuth } from "src/decorators/auth.decorator";
@@ -55,15 +54,9 @@ export class AgentController {
     @Client() client: Owner,
     @Param("storeId") storeId: string,
     @Body() payload: AgentMessagePayloadDto,
-    @Req() req: Request,
     @Res() res: Response
   ): Promise<void> {
-    const turn = await this.agentService.prepare(
-      client,
-      storeId,
-      payload,
-      clientIp(req)
-    );
+    const turn = await this.agentService.prepare(client, storeId, payload);
     const sse = openSse(res, agentStreamEventSchema);
     try {
       for await (const event of this.agentService.run(turn, sse.signal)) {
@@ -100,15 +93,4 @@ export class AgentController {
 
     return AgentApplyResultDto.schema.parse(result);
   }
-}
-
-/**
- * 운영은 Cloudflare Tunnel 뒤라 req.ip가 모두 cloudflared 컨테이너 주소다.
- * API 포트는 외부에 열려 있지 않아 CF-Connecting-IP를 직접 위조해 들어올 수 없다.
- * shortcut: 터널 밖에 API를 공개하면 이 헤더를 믿으면 안 된다. 그때 trust proxy로 바꾼다.
- */
-function clientIp(req: Request): string {
-  const header = req.headers["cf-connecting-ip"];
-  if (typeof header === "string" && header) return header;
-  return req.ip ?? "unknown";
 }

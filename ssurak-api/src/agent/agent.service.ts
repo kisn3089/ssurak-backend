@@ -24,6 +24,7 @@ import { PrismaService } from "src/prisma/prisma.service";
 import { RATE_REFUND_SCRIPT, rateCountOf } from "src/redis/fixed-window-rate";
 import { REDIS_CLIENT } from "src/redis/redis.provider";
 import { BusinessHoursService } from "src/stores/business-hours/business-hours.service";
+import { MenuService } from "src/stores/menu/menu.service";
 import {
   AGENT_MODEL_CLIENT,
   AgentUpstreamError,
@@ -41,7 +42,7 @@ import {
   AGENT_TOOLS,
   AgentToolbox,
   isReadTool,
-  PROPOSE_TOOL,
+  isWriteTool,
   toolLabel,
   type ToolboxStore,
 } from "./agent.tools";
@@ -50,7 +51,6 @@ import {
 export const PROPOSAL_TTL_MS = 10 * 60 * 1000;
 export const MAX_MODEL_CALLS = 6;
 export const MAX_TOOL_CALLS = 10;
-const MAX_PROPOSAL_ATTEMPTS = 2;
 const HISTORY_RUNS = 6;
 const DAILY_KEY_TTL_SECONDS = 2 * 24 * 60 * 60;
 const PROPOSED_TEXT = "변경안을 확인한 뒤 [적용]을 눌러 주세요.";
@@ -71,7 +71,6 @@ type RunState = {
   reply: string;
   modelCalls: number;
   toolCalls: number;
-  proposalAttempts: number;
   completedTurns: number;
   inputTokens: number;
   outputTokens: number;
@@ -82,8 +81,7 @@ type Outcome =
   | { status: "PROPOSED"; proposal: AgentProposal }
   | { status: "FAILED"; code: ExceptionContentKeys };
 
-const rateKeyOf = (ownerPublicId: string, ip: string) =>
-  `agent:rate:${ownerPublicId}:${ip}`;
+const rateKeyOf = (ownerPublicId: string) => `agent:rate:${ownerPublicId}`;
 const dailyKeyOf = (now: Date) =>
   `agent:daily:${now.toISOString().slice(0, 10)}`;
 
@@ -99,6 +97,7 @@ export class AgentService {
   constructor(
     private readonly prismaService: PrismaService,
     private readonly businessHoursService: BusinessHoursService,
+    private readonly menuService: MenuService,
     @Inject(AGENT_MODEL_CLIENT) private readonly model: AgentModelClient,
     @Inject(REDIS_CLIENT) private readonly redis: Redis,
     configService: ConfigService
@@ -118,8 +117,7 @@ export class AgentService {
   async prepare(
     client: Owner,
     storeId: string,
-    payload: AgentMessagePayload,
-    ip: string
+    payload: AgentMessagePayload
   ): Promise<AgentTurn> {
     if (!this.enabled) {
       throw new HttpException(
@@ -147,7 +145,7 @@ export class AgentService {
       select: { message: true, reply: true, status: true, proposal: true },
     });
 
-    const rateKeys = await this.consumeRate(client.publicId, ip);
+    const rateKeys = await this.consumeRate(client.publicId);
 
     return {
       client,
@@ -162,7 +160,8 @@ export class AgentService {
 
   /**
    * 도구 루프. 모델 호출 최대 6회, 도구 호출 최대 10회, 전체 AGENT_RUN_TIMEOUT_MS.
-   * 조회 도구는 바로 실행하고, propose_changes가 검증을 통과하면 변경안으로 끝낸다.
+   * 조회 도구는 바로 실행하고, 쓰기 도구는 변경안에 담기만 한다. 모델이 도구 호출을 멈췄을 때
+   * 담긴 항목이 있으면 변경안(PROPOSED)으로, 없으면 답변(ANSWERED)으로 끝낸다.
    */
   async *run(
     turn: AgentTurn,
@@ -176,6 +175,7 @@ export class AgentService {
     const toolbox = new AgentToolbox(
       this.prismaService,
       this.businessHoursService,
+      this.menuService,
       turn.client,
       turn.store,
       new Date()
@@ -185,7 +185,6 @@ export class AgentService {
       reply: "",
       modelCalls: 0,
       toolCalls: 0,
-      proposalAttempts: 0,
       completedTurns: 0,
       inputTokens: 0,
       outputTokens: 0,
@@ -283,7 +282,13 @@ export class AgentService {
       state.outputTokens += completed.usage.output;
       input.push(...completed.output);
 
-      if (completed.calls.length === 0) return { status: "ANSWERED" };
+      if (completed.calls.length === 0) {
+        // 도구 호출이 끝났다. 쓰기 도구로 담긴 항목이 있으면 변경안으로 끝낸다.
+        const proposal = toolbox.proposal();
+        return proposal
+          ? { status: "PROPOSED", proposal }
+          : { status: "ANSWERED" };
+      }
 
       for (const call of completed.calls) {
         if (state.toolCalls >= MAX_TOOL_CALLS) {
@@ -291,33 +296,23 @@ export class AgentService {
         }
         state.toolCalls += 1;
 
-        const result = yield* this.callTool(call, toolbox, state);
-        if (result.kind === "proposed") {
-          return { status: "PROPOSED", proposal: result.proposal };
-        }
-        if (result.kind === "give-up") {
-          return { status: "FAILED", code: "AGENT_PROPOSAL_INVALID" };
-        }
+        const output = yield* this.callTool(call, toolbox, state);
         input.push({
           type: "function_call_output",
           call_id: call.callId,
-          output: JSON.stringify(result.output),
+          output: JSON.stringify(output),
         });
       }
     }
     return { status: "FAILED", code: "AGENT_LOOP_LIMIT" };
   }
 
+  /** 도구 하나를 실행하고 모델에 돌려줄 출력을 반환한다. 쓰기 도구는 변경안에 담기만 한다. */
   private async *callTool(
     call: AgentFunctionCall,
     toolbox: AgentToolbox,
     state: RunState
-  ): AsyncGenerator<
-    AgentStreamEvent,
-    | { kind: "output"; output: unknown }
-    | { kind: "proposed"; proposal: AgentProposal }
-    | { kind: "give-up" }
-  > {
+  ): AsyncGenerator<AgentStreamEvent, unknown> {
     const startedAt = Date.now();
     yield {
       type: "tool-call",
@@ -326,62 +321,31 @@ export class AgentService {
       label: toolLabel(call.name),
     };
 
-    const record = (ok: boolean, summary: string) => {
-      state.steps.push({
-        tool: call.name,
-        args: call.arguments,
-        ok,
-        summary,
-        durationMs: Date.now() - startedAt,
-      });
-      return {
-        type: "tool-result" as const,
-        callId: call.callId,
-        tool: call.name,
-        ok,
-        summary,
-      };
+    const result = isReadTool(call.name)
+      ? await toolbox.run(call.name, call.arguments)
+      : isWriteTool(call.name)
+        ? await toolbox.write(call.name, call.arguments)
+        : {
+            ok: false,
+            summary: "알 수 없는 도구",
+            output: { error: `없는 도구입니다: ${call.name}` },
+          };
+
+    state.steps.push({
+      tool: call.name,
+      args: call.arguments,
+      ok: result.ok,
+      summary: result.summary,
+      durationMs: Date.now() - startedAt,
+    });
+    yield {
+      type: "tool-result",
+      callId: call.callId,
+      tool: call.name,
+      ok: result.ok,
+      summary: result.summary,
     };
-
-    if (isReadTool(call.name)) {
-      const result = await toolbox.run(call.name, call.arguments);
-      yield record(result.ok, result.summary);
-      return { kind: "output", output: result.output };
-    }
-
-    if (call.name !== PROPOSE_TOOL) {
-      yield record(false, "알 수 없는 도구");
-      return {
-        kind: "output",
-        output: { error: `없는 도구입니다: ${call.name}` },
-      };
-    }
-
-    state.proposalAttempts += 1;
-    const result = await toolbox.propose(call.arguments);
-    switch (result.kind) {
-      case "ok":
-        yield record(true, "변경안 확인");
-        return { kind: "proposed", proposal: result.proposal };
-      case "empty":
-        yield record(true, "바꿀 항목 없음");
-        return {
-          kind: "output",
-          output: {
-            result:
-              "변경할 항목이 없습니다. skipped의 이유를 점주에게 그대로 알려 주세요.",
-            skipped: result.skipped,
-          },
-        };
-      case "invalid":
-        yield record(false, "변경안 오류");
-        if (state.proposalAttempts >= MAX_PROPOSAL_ATTEMPTS) {
-          return { kind: "give-up" };
-        }
-        return { kind: "output", output: { errors: result.errors } };
-      default:
-        return result satisfies never;
-    }
+    return result.output;
   }
 
   /** 실행 결과를 한 행으로 남긴다. PROPOSED면 만료 시각을 돌려준다. */
@@ -422,14 +386,11 @@ export class AgentService {
   }
 
   /**
-   * 점주 + 접속 IP 기준 시간당 한도와 서비스 전체 하루 한도.
-   * 데모 계정을 여러 방문자가 써도 서로의 한도를 먹지 않게 IP를 함께 키로 쓴다.
+   * 점주 기준 시간당 한도와 서비스 전체 하루 한도. 기기·접속 위치와 관계없이 점주 한 명의 사용량으로 센다.
+   * shortcut: 데모 계정은 방문자 모두가 한 점주 한도를 나눠 쓴다. 공개 시 데모 사용량이 문제면 데모 전용 한도를 둔다.
    */
-  private async consumeRate(
-    ownerPublicId: string,
-    ip: string
-  ): Promise<string[]> {
-    const ownerKey = rateKeyOf(ownerPublicId, ip);
+  private async consumeRate(ownerPublicId: string): Promise<string[]> {
+    const ownerKey = rateKeyOf(ownerPublicId);
     const dailyKey = dailyKeyOf(new Date());
 
     let ownerUsed: number;

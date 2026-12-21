@@ -4,7 +4,7 @@ import z from "zod";
  * 운영 에이전트 도구의 인자 스키마 (docs/AGENT_ARCHITECTURE.md 5장).
  *
  * OpenAI strict 모드라 모든 필드가 required여야 하고(선택 인자는 `.nullable()`),
- * `.min()`/`.max()`는 강제되지 않는다. 개수·길이·날짜는 서버 검증(agent.tools)이 본다.
+ * `.min()`/`.max()`는 강제되지 않는다. 값 검증은 서버가 기존 API의 스키마로 한다.
  * 매장·점주 id는 인자로 받지 않는다 — 서버가 JWT와 URL로 정한다.
  */
 export const searchMenusArgsSchema = z.object({
@@ -43,21 +43,16 @@ export const listClosuresArgsSchema = z.object({
 
 export const getBusinessHoursArgsSchema = z.object({});
 
-const agentOperationSchema = z.discriminatedUnion("type", [
-  z.object({
-    type: z.literal("menu.set_availability"),
-    menuIds: z.array(z.string()).describe("search_menus 결과에 나온 메뉴 id만"),
-    isAvailable: z.boolean().describe("false면 품절, true면 판매 재개"),
-  }),
-  z.object({
-    type: z.literal("closure.create"),
-    date: z.string().describe("종일 휴무할 영업일 YYYY-MM-DD"),
-    reason: z.string().nullable().describe("휴무 사유. 없으면 null"),
-  }),
-]);
-
-export const proposeChangesArgsSchema = z.object({
-  operations: z.array(agentOperationSchema),
+/**
+ * 쓰기 도구. 호출해도 바로 저장하지 않고 변경안에 담기며, 점주가 [적용]을 누르면
+ * 서버가 기존 메뉴 수정·휴무 등록 API로 실행한다. 값 검증도 그 API의 스키마가 한다.
+ */
+export const setMenuAvailabilityArgsSchema = z.object({
+  menuIds: z.array(z.string()).describe("search_menus 결과에 나온 메뉴 id"),
+  isAvailable: z.boolean().describe("false면 품절, true면 판매 재개"),
 });
 
-export type ProposeChangesArgs = z.infer<typeof proposeChangesArgsSchema>;
+export const createClosureArgsSchema = z.object({
+  date: z.string().describe("종일 휴무할 영업일 YYYY-MM-DD"),
+  reason: z.string().nullable().describe("휴무 사유. 없으면 null"),
+});

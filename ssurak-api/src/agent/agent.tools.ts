@@ -1,36 +1,41 @@
-import { OrderStatus, type AgentProposal, type Owner } from "@ssurak/db";
 import {
+  OrderStatus,
+  type AgentProposal,
+  type AgentProposalClosure,
+  type AgentProposalMenu,
+  type Owner,
+} from "@ssurak/db";
+import {
+  closureRangeQuerySchema,
+  createClosureArgsSchema,
+  createClosurePayloadSchema,
   getActiveOrdersArgsSchema,
   getBusinessHoursArgsSchema,
   listClosuresArgsSchema,
-  proposeChangesArgsSchema,
   searchMenusArgsSchema,
+  setMenuAvailabilityArgsSchema,
+  storeIdAndMenuIdParamsSchema,
+  updateMenuPayloadSchema,
 } from "@ssurak/schema";
 import { zodResponsesFunction } from "openai/helpers/zod";
 import type { FunctionTool } from "openai/resources/responses/responses";
 import type { z } from "zod";
-import {
-  dayOfWeekOf,
-  getBusinessDate,
-  shiftBusinessDate,
-} from "src/common/business-hours";
+import { dayOfWeekOf, getBusinessDate } from "src/common/business-hours";
+import { exceptionContentsIs } from "src/common/constants/exceptionContents";
+import { GlobalExceptionFilter } from "src/common/filters/exception.filter";
 import { MENU_ORDER_BY } from "src/common/query/session-query.const";
 import { PrismaService } from "src/prisma/prisma.service";
 import { BusinessHoursService } from "src/stores/business-hours/business-hours.service";
+import { MenuService } from "src/stores/menu/menu.service";
+import { parseWithSchema } from "src/utils/guards/zod-validation.guard";
 import { dayOfWeekLabel, formatMinute } from "src/utils/helper/format-minute";
 
 export const SEARCH_LIMIT = 50;
-export const MAX_OPERATIONS = 5;
-export const MAX_PROPOSAL_MENUS = 50;
-export const CLOSURE_HORIZON_DAYS = 90;
-const CLOSURE_REASON_MAX = 100;
 const ACTIVE_ORDER_STATUSES = [
   OrderStatus.PENDING,
   OrderStatus.ACCEPTED,
   OrderStatus.PREPARING,
 ];
-
-export const PROPOSE_TOOL = "propose_changes";
 
 const READ_TOOLS = {
   search_menus: {
@@ -58,41 +63,49 @@ const READ_TOOLS = {
   },
 } as const;
 
+const WRITE_TOOLS = {
+  set_menu_availability: {
+    schema: setMenuAvailabilityArgsSchema,
+    label: "품절 변경안 작성 중",
+    description:
+      "메뉴를 품절하거나 판매 재개하도록 변경안에 담는다. 바로 저장하지 않으며 점주가 [적용]을 눌러야 반영된다. " +
+      "같은 메뉴를 다시 호출하면 마지막 값으로 바뀐다.",
+  },
+  create_closure: {
+    schema: createClosureArgsSchema,
+    label: "휴무 변경안 작성 중",
+    description:
+      "종일 임시 휴무를 변경안에 담는다. 바로 저장하지 않으며 점주가 [적용]을 눌러야 반영된다.",
+  },
+} as const;
+
 type ReadToolName = keyof typeof READ_TOOLS;
+type WriteToolName = keyof typeof WRITE_TOOLS;
 
 export const isReadTool = (name: string): name is ReadToolName =>
   Object.hasOwn(READ_TOOLS, name);
+export const isWriteTool = (name: string): name is WriteToolName =>
+  Object.hasOwn(WRITE_TOOLS, name);
 
 export const toolLabel = (name: string): string =>
   isReadTool(name)
     ? READ_TOOLS[name].label
-    : name === PROPOSE_TOOL
-      ? "변경안 검증 중"
+    : isWriteTool(name)
+      ? WRITE_TOOLS[name].label
       : "알 수 없는 도구";
 
-export const AGENT_TOOLS: FunctionTool[] = [
-  ...Object.entries(READ_TOOLS).map(([name, tool]) =>
-    zodResponsesFunction({
-      name,
-      description: tool.description,
-      parameters: tool.schema,
-    })
-  ),
+export const AGENT_TOOLS: FunctionTool[] = Object.entries({
+  ...READ_TOOLS,
+  ...WRITE_TOOLS,
+}).map(([name, tool]) =>
   zodResponsesFunction({
-    name: PROPOSE_TOOL,
-    description:
-      "메뉴 품절·판매 재개, 종일 임시 휴무 등록을 점주에게 제안한다. 저장하지 않으며 점주가 승인해야 적용된다. " +
-      "변경 내용은 서버가 카드로 보여 주므로 답변 문장에 다시 쓰지 않는다.",
-    parameters: proposeChangesArgsSchema,
-  }),
-];
+    name,
+    description: tool.description,
+    parameters: tool.schema,
+  })
+);
 
 export type ToolResult = { ok: boolean; summary: string; output: unknown };
-
-export type ProposalResult =
-  | { kind: "invalid"; errors: string[] }
-  | { kind: "empty"; skipped: string[] }
-  | { kind: "ok"; proposal: AgentProposal };
 
 export type ToolboxStore = {
   id: bigint;
@@ -103,15 +116,20 @@ export type ToolboxStore = {
 
 /**
  * 한 번의 실행에 쓰는 도구 모음. 매장과 점주는 생성할 때 고정되며 모델 인자로 바꿀 수 없다.
- * `seenMenuIds`에 이번 실행의 search_menus 결과를 모아, 지어낸 id가 변경안에 들어오지 못하게 한다.
+ * 쓰기 도구는 DB를 바꾸지 않고 변경안(menus·closures)에 담기만 한다. 대상 확인과 값 검증은
+ * 콘솔이 쓰는 기존 API의 서비스·스키마로 하고, 실패하면 그 API의 오류 문장을 모델에 돌려준다.
  */
 export class AgentToolbox {
-  private readonly seenMenuIds = new Set<string>();
+  private readonly menus = new Map<string, AgentProposalMenu>();
+  private readonly closures = new Map<string, AgentProposalClosure>();
+  private readonly skipped = new Map<string, string>();
+  private readonly errors = new GlobalExceptionFilter();
   readonly today: string;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly businessHours: BusinessHoursService,
+    private readonly menuService: MenuService,
     private readonly client: Owner,
     private readonly store: ToolboxStore,
     now: Date
@@ -168,8 +186,6 @@ export class AgentToolbox {
         },
       }),
     ]);
-
-    for (const menu of menus) this.seenMenuIds.add(menu.publicId);
 
     return {
       ok: true,
@@ -245,16 +261,22 @@ export class AgentToolbox {
   private async listClosures(
     args: z.infer<typeof listClosuresArgsSchema>
   ): Promise<ToolResult> {
-    for (const date of [args.from, args.to]) {
-      if (date !== null && !isDateKey(date)) {
-        return invalid(`날짜 형식이 올바르지 않습니다: ${date}`);
-      }
+    // 휴무 목록 API(GET .../closures)의 query 스키마
+    let range;
+    try {
+      range = parseWithSchema(
+        closureRangeQuerySchema,
+        { from: args.from ?? undefined, to: args.to ?? undefined },
+        "ZOD_QUERY_FAILED"
+      );
+    } catch (error) {
+      return invalid(this.describe(error, "GET", null));
     }
 
     const closures = await this.businessHours.getClosures(
       this.client,
       this.store.publicId,
-      { from: args.from ?? undefined, to: args.to ?? undefined }
+      range
     );
 
     return {
@@ -306,142 +328,174 @@ export class AgentToolbox {
     };
   }
 
-  /**
-   * propose_changes 인자를 검증하고 서버가 변경안을 계산한다.
-   * 모델 실수(형식·지어낸 id·범위 밖 날짜)는 invalid로 돌려 모델이 고치게 하고,
-   * 이미 원하는 상태인 항목은 오류가 아니라 skipped로 뺀다.
-   */
-  async propose(rawArgs: string): Promise<ProposalResult> {
-    const parsed = parseArgs(proposeChangesArgsSchema, rawArgs);
-    if (!parsed.ok)
-      return { kind: "invalid", errors: [parsed.failure.summary] };
-    const { operations } = parsed.data;
-
-    const errors: string[] = [];
-    if (operations.length < 1 || operations.length > MAX_OPERATIONS) {
-      errors.push(`작업은 1~${MAX_OPERATIONS}개여야 합니다.`);
-    }
-
-    const menuTargets = new Map<string, boolean>();
-    const closureTargets = new Map<string, string | null>();
-    const lastDate = shiftBusinessDate(this.today, CLOSURE_HORIZON_DAYS);
-
-    for (const operation of operations) {
-      if (operation.type === "menu.set_availability") {
-        if (operation.menuIds.length === 0) {
-          errors.push("menuIds가 비어 있습니다.");
-        }
-        for (const menuId of operation.menuIds) {
-          if (menuTargets.has(menuId)) {
-            errors.push(`같은 메뉴가 두 번 들어 있습니다: ${menuId}`);
-          } else if (!this.seenMenuIds.has(menuId)) {
-            errors.push(
-              `search_menus 결과에 없는 메뉴 id입니다: ${menuId}. 먼저 search_menus로 찾으세요.`
-            );
-          }
-          menuTargets.set(menuId, operation.isAvailable);
-        }
-        continue;
+  async write(name: WriteToolName, rawArgs: string): Promise<ToolResult> {
+    switch (name) {
+      case "set_menu_availability": {
+        const args = parseArgs(setMenuAvailabilityArgsSchema, rawArgs);
+        return args.ok ? this.setMenuAvailability(args.data) : args.failure;
       }
+      case "create_closure": {
+        const args = parseArgs(createClosureArgsSchema, rawArgs);
+        return args.ok ? this.createClosure(args.data) : args.failure;
+      }
+      default:
+        return name satisfies never;
+    }
+  }
 
-      const { date } = operation;
-      const reason = operation.reason?.trim() || null;
-      if (!isDateKey(date)) {
-        errors.push(`날짜 형식이 올바르지 않습니다(YYYY-MM-DD): ${date}`);
-      } else if (date < this.today || date > lastDate) {
-        errors.push(
-          `휴무 날짜는 ${this.today}부터 ${lastDate} 사이여야 합니다: ${date}`
+  /** 지금까지 담긴 변경안. 담긴 항목이 없으면 null */
+  proposal(): AgentProposal | null {
+    if (this.menus.size === 0 && this.closures.size === 0) return null;
+    return {
+      menus: [...this.menus.values()],
+      closures: [...this.closures.values()],
+      skipped: [...this.skipped.values()],
+    };
+  }
+
+  private async setMenuAvailability({
+    menuIds,
+    isAvailable,
+  }: z.infer<typeof setMenuAvailabilityArgsSchema>): Promise<ToolResult> {
+    if (menuIds.length === 0) return invalid("menuIds가 비어 있습니다.");
+
+    const orderCounts = await this.activeOrderCounts(menuIds);
+    const added: string[] = [];
+    const failed: string[] = [];
+
+    for (const menuId of new Set(menuIds)) {
+      let menu;
+      try {
+        // 적용할 때와 같은 검증: 메뉴 수정 API(PATCH .../menus/:menuId)의 params·본문 스키마
+        const params = parseWithSchema(
+          storeIdAndMenuIdParamsSchema,
+          { storeId: this.store.publicId, menuId },
+          "ZOD_PARAMS_FAILED"
         );
-      } else if (closureTargets.has(date)) {
-        errors.push(`같은 날짜가 두 번 들어 있습니다: ${date}`);
-      }
-      if (reason && reason.length > CLOSURE_REASON_MAX) {
-        errors.push(`휴무 사유는 ${CLOSURE_REASON_MAX}자 이하여야 합니다.`);
-      }
-      closureTargets.set(date, reason);
-    }
-
-    if (menuTargets.size > MAX_PROPOSAL_MENUS) {
-      errors.push(
-        `메뉴는 한 번에 ${MAX_PROPOSAL_MENUS}개까지 바꿀 수 있습니다.`
-      );
-    }
-    if (errors.length > 0) return { kind: "invalid", errors };
-
-    const [menus, orderCounts, existingClosures] = await Promise.all([
-      this.prisma.menu.findMany({
-        where: {
-          publicId: { in: [...menuTargets.keys()] },
-          deletedAt: null,
-          category: { storeId: this.store.id },
-        },
-        select: {
-          publicId: true,
-          name: true,
-          isAvailable: true,
-          category: { select: { name: true } },
-        },
-      }),
-      this.activeOrderCounts([...menuTargets.keys()]),
-      this.prisma.storeClosure.findMany({
-        where: {
-          storeId: this.store.id,
-          date: { in: [...closureTargets.keys()] },
-        },
-        select: { date: true, openMinute: true, closeMinute: true },
-      }),
-    ]);
-
-    if (menus.length !== menuTargets.size) {
-      return {
-        kind: "invalid",
-        errors: [
-          "그 사이 삭제된 메뉴가 있습니다. search_menus로 다시 찾으세요.",
-        ],
-      };
-    }
-
-    const skipped: string[] = [];
-    const proposal: AgentProposal = { menus: [], closures: [], skipped };
-
-    for (const menu of menus) {
-      const to = menuTargets.get(menu.publicId) ?? menu.isAvailable;
-      if (menu.isAvailable === to) {
-        skipped.push(`${menu.name}: 이미 ${to ? "판매 중" : "품절"}`);
+        parseWithSchema(
+          updateMenuPayloadSchema,
+          { isAvailable },
+          "ZOD_PAYLOAD_FAILED"
+        );
+        // 메뉴 조회 API(GET .../menus/:menuId)와 같은 범위: 이 점주의 이 매장 메뉴만
+        menu = await this.menuService.getMenuUnique(
+          this.client,
+          params.storeId,
+          params.menuId
+        );
+      } catch (error) {
+        failed.push(`${menuId}: ${this.describe(error, "GET", menuId)}`);
         continue;
       }
-      proposal.menus.push({
+      if (menu.deletedAt !== null) {
+        failed.push(`${menu.name}: 삭제된 메뉴입니다.`);
+        continue;
+      }
+
+      this.menus.delete(menu.publicId);
+      this.skipped.delete(menu.publicId);
+      if (menu.isAvailable === isAvailable) {
+        this.skipped.set(
+          menu.publicId,
+          `${menu.name}: 이미 ${isAvailable ? "판매 중" : "품절"}`
+        );
+        continue;
+      }
+      const category = await this.prisma.category.findUnique({
+        where: { id: menu.categoryId },
+        select: { name: true },
+      });
+      this.menus.set(menu.publicId, {
         menuId: menu.publicId,
         name: menu.name,
-        categoryName: menu.category.name,
+        categoryName: category?.name ?? "",
         from: menu.isAvailable,
-        to,
+        to: isAvailable,
         activeOrderCount: orderCounts.get(menu.publicId)?.orderIds.size ?? 0,
       });
+      added.push(menu.name);
     }
 
-    // 시간이 있는 행은 휴무가 아니라 특별 영업이다. 기존 일정 수정은 지원하지 않는다.
-    const existing = new Map(
-      existingClosures.map((closure) => [
-        closure.date,
-        closure.openMinute === null || closure.closeMinute === null,
-      ])
+    const skippedNow = [...this.skipped.values()];
+    return {
+      ok: failed.length === 0,
+      summary:
+        added.length > 0
+          ? `${added.length}개 메뉴를 변경안에 담음`
+          : failed.length > 0
+            ? "메뉴를 찾지 못함"
+            : "바꿀 메뉴 없음",
+      output: {
+        result: "저장하지 않았습니다. 점주가 [적용]을 눌러야 반영됩니다.",
+        added,
+        failed,
+        skipped: skippedNow,
+      },
+    };
+  }
+
+  private async createClosure({
+    date,
+    reason,
+  }: z.infer<typeof createClosureArgsSchema>): Promise<ToolResult> {
+    // 휴무 등록 API(POST .../closures)의 본문 스키마. 적용할 때도 같은 검증을 다시 한다.
+    let body;
+    try {
+      body = parseWithSchema(
+        createClosurePayloadSchema,
+        { date, reason },
+        "ZOD_PAYLOAD_FAILED"
+      );
+    } catch (error) {
+      return invalid(this.describe(error, "POST", null));
+    }
+
+    // 휴무 등록 API는 같은 날짜가 있으면 409로 거절한다. 적용 전에 알려 준다.
+    const existing = await this.businessHours.getClosures(
+      this.client,
+      this.store.publicId,
+      { from: body.date, to: body.date }
     );
-    for (const [date, reason] of closureTargets) {
-      const fullDay = existing.get(date);
-      if (fullDay !== undefined) {
-        skipped.push(
-          `${date}(${weekdayOf(date)}): ${fullDay ? "이미 휴무로 등록됨" : "특별 영업이 등록되어 있어 휴무로 바꿀 수 없음(영업시간 설정에서 수정)"}`
-        );
-        continue;
-      }
-      proposal.closures.push({ date, reason });
+    if (existing.length > 0) {
+      const special =
+        existing[0].openMinute !== null && existing[0].closeMinute !== null;
+      const message = special
+        ? "특별 영업이 등록되어 있어 휴무로 바꿀 수 없습니다(영업시간 설정에서 수정)."
+        : exceptionContentsIs("CLOSURE_ALREADY_EXISTS").message;
+      this.closures.delete(body.date);
+      this.skipped.set(
+        body.date,
+        `${body.date}(${weekdayOf(body.date)}): ${message}`
+      );
+      return invalid(message);
     }
 
-    if (proposal.menus.length === 0 && proposal.closures.length === 0) {
-      return { kind: "empty", skipped };
-    }
-    return { kind: "ok", proposal };
+    this.closures.set(body.date, {
+      date: body.date,
+      reason: body.reason ?? null,
+    });
+    return {
+      ok: true,
+      summary: `${body.date} 휴무를 변경안에 담음`,
+      output: {
+        result: "저장하지 않았습니다. 점주가 [적용]을 눌러야 반영됩니다.",
+        date: body.date,
+        weekday: weekdayOf(body.date),
+      },
+    };
+  }
+
+  /** 기존 API가 던진 예외를 콘솔이 받는 문장으로 */
+  private describe(
+    error: unknown,
+    method: string,
+    menuId: string | null
+  ): string {
+    const path = menuId
+      ? `/stores/${this.store.publicId}/menus/${menuId}`
+      : `/stores/${this.store.publicId}/closures`;
+    const { message } = this.errors.describe(error, path, method);
+    return Array.isArray(message) ? message[0] : message;
   }
 }
 
@@ -472,18 +526,6 @@ const invalid = (message: string): ToolResult => ({
   summary: message,
   output: { error: message },
 });
-
-/** "YYYY-MM-DD"이면서 달력에 실재하는 날짜 */
-export function isDateKey(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const [year, month, day] = value.split("-").map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return (
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day
-  );
-}
 
 export const weekdayOf = (dateKey: string): string =>
   dayOfWeekLabel(dayOfWeekOf(dateKey));
