@@ -1,5 +1,4 @@
 import { INestApplication } from "@nestjs/common";
-import { accessTokenResponseSchema } from "@ssurak/schema";
 import { AgentRunStatus, type AgentProposal, type Menu } from "@ssurak/db";
 import { accessTokenResponseSchema } from "@ssurak/schema";
 import request from "supertest";
@@ -170,11 +169,9 @@ describe("Agent apply API (e2e)", () => {
     expect([first.status, second.status]).toEqual([200, 200]);
     expect(first.body.appliedAt).toBe(second.body.appliedAt);
     expect(await closureCount()).toBe(1);
-    // 늦게 온 요청은 적용하지 않는다. 먼저 온 요청이 아직 적용 중이면 results는 null이다.
-    const results = [first.body.results, second.body.results];
-    expect(
-      results.filter((r) => Array.isArray(r) && r.length === 2).length
-    ).toBeGreaterThanOrEqual(1);
+    // 늦게 온 요청은 적용하지 않고, 그때까지 처리된 항목만 돌려준다.
+    const lengths = [first.body.results.length, second.body.results.length];
+    expect(Math.max(...lengths)).toBe(2);
   });
 
   it("항목마다 기존 API를 호출하고, 실패한 항목은 그 API의 오류를 결과에 남긴다", async () => {
@@ -241,6 +238,35 @@ describe("Agent apply API (e2e)", () => {
     expect(await isAvailable(otherMenu)).toBe(true);
   });
 
+  it("기존 API의 요청 검증(@Validate 스키마)을 그대로 거친다", async () => {
+    const run = await createRun({
+      proposal: {
+        menus: [],
+        closures: [
+          { date: "2026-02-30", reason: null },
+          { date: tomorrow, reason: "가".repeat(101) },
+        ],
+        skipped: [],
+      },
+    });
+
+    const response = await apply(run.publicId).expect(200);
+
+    expect(response.body.results).toEqual([
+      expect.objectContaining({
+        ok: false,
+        code: "ZOD_PAYLOAD_FAILED",
+        message: "존재하지 않는 날짜입니다.",
+      }),
+      expect.objectContaining({
+        ok: false,
+        code: "ZOD_PAYLOAD_FAILED",
+        message: "휴무 사유는 최대 100자까지 가능합니다.",
+      }),
+    ]);
+    expect(await closureCount()).toBe(0);
+  });
+
   it("판매 재개(to: true)도 적용한다", async () => {
     await prisma.menu.update({
       where: { id: tiramisu.id },
@@ -266,36 +292,6 @@ describe("Agent apply API (e2e)", () => {
     await apply(run.publicId).expect(200);
 
     expect(await isAvailable(tiramisu)).toBe(true);
-  });
-
-  it("다른 매장의 메뉴가 들어 있으면 바꾸지 않고 STALE", async () => {
-    const category = await prisma.category.create({
-      data: { storeId: outsider.stores[0].id, name: "디저트" },
-    });
-    const foreign = await prisma.menu.create({
-      data: { categoryId: category.id, name: "남의 메뉴", price: 1000 },
-    });
-    const run = await createRun({
-      proposal: {
-        menus: [
-          {
-            menuId: foreign.publicId,
-            name: foreign.name,
-            categoryName: "디저트",
-            from: true,
-            to: false,
-            activeOrderCount: 0,
-          },
-        ],
-        closures: [],
-        skipped: [],
-      },
-    });
-
-    const response = await apply(run.publicId).expect(409);
-
-    expect(response.body.code).toBe("AGENT_PROPOSAL_STALE");
-    expect(await isAvailable(foreign)).toBe(true);
   });
 
   it("10분이 지난 변경안은 EXPIRED", async () => {

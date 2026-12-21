@@ -67,7 +67,9 @@ export const agentApplyResultSchema = z.object({
   results: z
     .array(agentApplyItemResultSchema)
     .nullable()
-    .describe("항목별 결과. 다른 요청이 아직 적용 중이면 null"),
+    .describe(
+      "항목별 결과. 처리한 항목부터 차례로 저장되므로, 다른 요청이 적용 중이거나 적용이 중단됐으면 그때까지의 항목만 담긴다"
+    ),
 });
 
 export type AgentApplyResult = z.infer<typeof agentApplyResultSchema>;

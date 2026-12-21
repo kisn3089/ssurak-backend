@@ -38,6 +38,6 @@ describe("AgentApplyService", () => {
       { status: 503, code: "AGENT_DISABLED" }
     );
     expect(prisma.store.findFirstOrThrow).not.toHaveBeenCalled();
-    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.agentRun.updateMany).not.toHaveBeenCalled();
   });
 });
