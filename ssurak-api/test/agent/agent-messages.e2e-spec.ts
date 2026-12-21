@@ -23,6 +23,7 @@ import {
 } from "src/agent/agent.client";
 import { AgentService, MAX_MODEL_CALLS } from "src/agent/agent.service";
 import { AppModule } from "src/app/app.module";
+import { MenuService } from "src/stores/menu/menu.service";
 import { getBusinessDate, shiftBusinessDate } from "src/common/business-hours";
 import { PrismaService } from "src/prisma/prisma.service";
 import { REDIS_CLIENT } from "src/redis/redis.provider";
@@ -352,6 +353,46 @@ describe("Agent messages API (e2e, 가짜 모델)", () => {
     } finally {
       await prisma.menu.delete({ where: { id: deleted.id } });
       await cleanupStoreDomain(prisma, other);
+    }
+  });
+
+  it("한 번에 50개를 넘는 메뉴는 담지 않고 상한을 알려 준다", async () => {
+    model.scripts = [
+      functionCall("set_menu_availability", {
+        menuIds: Array.from({ length: 51 }, () => createId()),
+        isAvailable: false,
+      }),
+      answer("나눠서 담을게요."),
+    ];
+
+    await stream("전부 품절");
+
+    expect(model.requests[1]).toContain("한 번에 50개까지 담을 수 있습니다.");
+  });
+
+  it("도구 실행 중 서버 오류는 모델에 넘기지 않고 실행 실패(INTERNAL_ERROR)로 기록한다", async () => {
+    const spy = vi
+      .spyOn(app.get(MenuService), "getMenuUnique")
+      .mockRejectedValueOnce(new Error("db down"));
+    try {
+      model.scripts = [
+        functionCall("set_menu_availability", {
+          menuIds: [plainCroffle.publicId],
+          isAvailable: false,
+        }),
+        answer("도달하지 않음"),
+      ];
+
+      const events = await stream("플레인 크로플 품절");
+
+      expect(model.requests).toHaveLength(1);
+      expect(events.at(-1)).toEqual({ type: "done", status: "FAILED" });
+      const saved = await prisma.agentRun.findFirstOrThrow({
+        where: { storeId: domain.store.id },
+      });
+      expect(saved.failureCode).toBe("INTERNAL_ERROR");
+    } finally {
+      spy.mockRestore();
     }
   });
 

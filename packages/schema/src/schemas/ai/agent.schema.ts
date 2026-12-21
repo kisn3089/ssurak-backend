@@ -48,7 +48,9 @@ export const getBusinessHoursArgsSchema = z.object({});
  * 서버가 기존 메뉴 수정·휴무 등록 API로 실행한다. 값 검증도 그 API의 스키마가 한다.
  */
 export const setMenuAvailabilityArgsSchema = z.object({
-  menuIds: z.array(z.string()).describe("search_menus 결과에 나온 메뉴 id"),
+  menuIds: z
+    .array(z.string())
+    .describe("search_menus 결과에 나온 메뉴 id. 한 번에 최대 50개"),
   isAvailable: z.boolean().describe("false면 품절, true면 판매 재개"),
 });
 
