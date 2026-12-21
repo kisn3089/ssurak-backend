@@ -393,7 +393,7 @@ export class AgentService {
     const ownerKey = rateKeyOf(ownerPublicId);
     const dailyKey = dailyKeyOf(new Date());
 
-    let ownerUsed: number;
+    let ownerUsed: number | null = null;
     let dailyUsed: number;
     try {
       ownerUsed = rateCountOf(
@@ -412,6 +412,8 @@ export class AgentService {
       );
     } catch (error) {
       this.logger.error(`agent rate limit unavailable: ${String(error)}`);
+      // 점주 카운터만 올라간 채 실패했으면 되돌린다
+      if (ownerUsed !== null) await this.refundRate([ownerKey]);
       throw new HttpException(
         exceptionContentsIs("AGENT_DISABLED"),
         HttpStatus.SERVICE_UNAVAILABLE

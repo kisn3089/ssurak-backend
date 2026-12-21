@@ -408,12 +408,12 @@ export class AgentToolbox {
 
     const added: string[] = [];
     for (const menu of found) {
+      this.menus.delete(menu.publicId);
+      this.skipped.delete(menu.publicId);
       if (menu.deletedAt !== null) {
         failed.push(`${menu.name}: 삭제된 메뉴입니다.`);
         continue;
       }
-      this.menus.delete(menu.publicId);
-      this.skipped.delete(menu.publicId);
       if (menu.isAvailable === isAvailable) {
         this.skipped.set(
           menu.publicId,
