@@ -139,7 +139,7 @@ export class AgentApplyService {
           { kind: "menu", target: menu.menuId, label: menu.name },
           "PATCH",
           `/stores/${storeId}/menus/${menu.menuId}`,
-          () => {
+          async () => {
             const params = parseWithSchema(
               storeIdAndMenuIdParamsSchema,
               { storeId, menuId: menu.menuId },
@@ -150,6 +150,16 @@ export class AgentApplyService {
               { isAvailable: menu.to },
               "ZOD_PAYLOAD_FAILED"
             );
+            // 기존 메뉴 수정 API는 삭제된 메뉴도 바꾸므로, 반영 직전에 다시 조회해 삭제됐으면 건너뛴다.
+            // shortcut: 조회와 수정 사이에 삭제되면 못 막는다. 수정 API가 deletedAt을 보게 되면 이 조회를 뺀다.
+            const current = await this.menuService.getMenuUnique(
+              client,
+              params.storeId,
+              params.menuId
+            );
+            if (current.deletedAt) {
+              throw agentException("AGENT_MENU_DELETED", HttpStatus.CONFLICT);
+            }
             return this.menuService.partialUpdateMenu(
               client,
               params.storeId,
