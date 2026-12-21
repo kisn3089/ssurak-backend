@@ -212,7 +212,7 @@ export class AgentToolbox {
       output: {
         total,
         ...(total === 0 && {
-          note: "이 매장에 해당 메뉴가 없다. 다른 이름이 확실하지 않으면 찾지 못했다고 답한다.",
+          note: "이 조건에 맞는 메뉴가 없다. 다른 이름이 확실하지 않으면 찾지 못했다고 답한다.",
         }),
         truncated: total > menus.length,
         menus: menus.map((menu) => ({
@@ -576,9 +576,11 @@ export const weekdayOf = (dateKey: string): string =>
 
 /**
  * 모델이 "전체"를 null 대신 ".*"·"."·""·"null" 같은 문자열로 채우는 일이 잦다.
- * 부분 일치 검색이라 정규식 기호는 뜻이 없으므로 지우고, 남는 글자가 없으면 조건을 뺀다.
+ * 기호를 빼고 남는 글자가 없거나 "null"이면 조건을 뺀다. 메뉴 이름에는 "아메리카노(ICE)"처럼
+ * 기호가 들어갈 수 있으므로, 검색어에서는 앞뒤에 붙은 와일드카드만 걷어 낸다.
  */
 export function searchTerm(value: string | null): string | null {
-  const term = value?.replace(/[.*+?^$|\\()[\]{}<>%_:,]/g, "").trim();
-  return term && term.toLowerCase() !== "null" ? term : null;
+  const letters = value?.replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
+  if (!value || !letters || letters === "null") return null;
+  return value.replace(/^[\s.*%^]+|[\s.*%$]+$/g, "");
 }
