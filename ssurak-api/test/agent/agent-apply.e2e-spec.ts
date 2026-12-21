@@ -1,5 +1,6 @@
 import { INestApplication } from "@nestjs/common";
 import { AgentRunStatus, type AgentProposal, type Menu } from "@ssurak/db";
+import { accessTokenResponseSchema } from "@ssurak/schema";
 import request from "supertest";
 import {
   afterAll,
@@ -40,12 +41,14 @@ describe("Agent apply API (e2e)", () => {
 
   const api = () => request(app.getHttpServer());
   const signIn = async (seeded: SeededOwner) =>
-    (
-      await api()
-        .post("/auth/v1/owner/signin")
-        .send({ email: seeded.email, password: seeded.password })
-        .expect(201)
-    ).body.accessToken as string;
+    accessTokenResponseSchema.parse(
+      (
+        await api()
+          .post("/auth/v1/owner/signin")
+          .send({ email: seeded.email, password: seeded.password })
+          .expect(201)
+      ).body
+    ).accessToken;
   const applyPath = (runId: string, store = storeId) =>
     `/agent/v1/stores/${store}/runs/${runId}/apply`;
   const apply = (runId: string, bearer = token, store = storeId) =>
@@ -166,62 +169,75 @@ describe("Agent apply API (e2e)", () => {
     expect([first.status, second.status]).toEqual([200, 200]);
     expect(first.body.appliedAt).toBe(second.body.appliedAt);
     expect(await closureCount()).toBe(1);
+    // 늦게 온 요청은 적용하지 않는다. 먼저 온 요청이 아직 적용 중이면 results는 null이다.
+    const results = [first.body.results, second.body.results];
+    expect(
+      results.filter((r) => Array.isArray(r) && r.length === 2).length
+    ).toBeGreaterThanOrEqual(1);
   });
 
-  it("휴무 등록이 실패하면 품절 변경도 되돌린다", async () => {
+  it("항목마다 기존 API를 호출하고, 실패한 항목은 그 API의 오류를 결과에 남긴다", async () => {
     await prisma.storeClosure.create({
       data: { storeId: owner.stores[0].id, date: tomorrow },
     });
     const run = await createRun();
 
-    const response = await apply(run.publicId).expect(409);
+    const response = await apply(run.publicId).expect(200);
 
-    expect(response.body.code).toBe("AGENT_PROPOSAL_STALE");
-    expect(await isAvailable(croffle)).toBe(true);
+    // 휴무는 기존 휴무 등록 API가 409로 거절하고, 품절은 그대로 적용된다(항목끼리 묶지 않음).
+    expect(response.body.results).toEqual([
+      {
+        kind: "menu",
+        target: croffle.publicId,
+        label: croffle.name,
+        ok: true,
+        code: null,
+        message: null,
+      },
+      expect.objectContaining({
+        kind: "closure",
+        target: tomorrow,
+        ok: false,
+        code: "CLOSURE_ALREADY_EXISTS",
+      }),
+    ]);
+    expect(await isAvailable(croffle)).toBe(false);
     const after = await prisma.agentRun.findUniqueOrThrow({
       where: { id: run.id },
     });
-    expect(after.status).toBe(AgentRunStatus.PROPOSED);
+    expect(after.results).toEqual(response.body.results);
   });
 
-  it("제안 이후 메뉴 상태가 바뀌었으면 STALE", async () => {
-    const run = await createRun();
-    await prisma.menu.update({
-      where: { id: croffle.id },
-      data: { isAvailable: false },
+  it("다른 매장의 메뉴는 기존 메뉴 수정 API의 404로 실패를 남긴다", async () => {
+    const otherCategory = await prisma.category.create({
+      data: { storeId: outsider.stores[0].id, name: "남의 디저트" },
     });
-
-    const response = await apply(run.publicId).expect(409);
-
-    expect(response.body.code).toBe("AGENT_PROPOSAL_STALE");
-    expect(await closureCount()).toBe(0);
-  });
-
-  it("삭제된 메뉴는 바꾸지 않고 STALE", async () => {
-    const run = await createRun();
-    await prisma.menu.update({
-      where: { id: croffle.id },
-      data: { deletedAt: new Date() },
+    const otherMenu = await prisma.menu.create({
+      data: { categoryId: otherCategory.id, name: "남의 크로플", price: 5000 },
     });
-
-    const response = await apply(run.publicId).expect(409);
-
-    expect(response.body.code).toBe("AGENT_PROPOSAL_STALE");
-    expect(await isAvailable(croffle)).toBe(true);
-  });
-
-  it("지난 날짜의 휴무는 STALE", async () => {
     const run = await createRun({
       proposal: {
-        menus: [],
-        closures: [{ date: "2000-01-01", reason: null }],
+        menus: [
+          {
+            menuId: otherMenu.publicId,
+            name: otherMenu.name,
+            categoryName: "남의 디저트",
+            from: true,
+            to: false,
+            activeOrderCount: 0,
+          },
+        ],
+        closures: [],
         skipped: [],
       },
     });
 
-    const response = await apply(run.publicId).expect(409);
+    const response = await apply(run.publicId).expect(200);
 
-    expect(response.body.code).toBe("AGENT_PROPOSAL_STALE");
+    expect(response.body.results).toEqual([
+      expect.objectContaining({ ok: false, code: "RESOURCE_NOT_FOUND" }),
+    ]);
+    expect(await isAvailable(otherMenu)).toBe(true);
   });
 
   it("10분이 지난 변경안은 EXPIRED", async () => {

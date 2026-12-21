@@ -7,6 +7,7 @@ import type {
   OrderItemOptionSnapshot as _OrderItemOptionSnapshot,
 } from "./menuOptions.type";
 import type {
+  AgentApplyResults as _AgentApplyResults,
   AgentProposal as _AgentProposal,
   AgentRunSteps as _AgentRunSteps,
 } from "./agent.type";
@@ -17,6 +18,7 @@ declare global {
     type OrderItemOptionSnapshot = _OrderItemOptionSnapshot;
     type AgentProposal = _AgentProposal;
     type AgentRunSteps = _AgentRunSteps;
+    type AgentApplyResults = _AgentApplyResults;
   }
 }
 

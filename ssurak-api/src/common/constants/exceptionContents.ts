@@ -88,11 +88,6 @@ const EXCEPTION_CONTENTS = {
     code: "AGENT_PROPOSAL_EXPIRED",
     message: "변경안의 유효 시간(10분)이 지났습니다. 다시 요청해 주세요.",
   },
-  AGENT_PROPOSAL_STALE: {
-    code: "AGENT_PROPOSAL_STALE",
-    message:
-      "변경안을 만든 뒤 메뉴나 휴무가 바뀌어 적용하지 않았습니다. 다시 요청해 주세요.",
-  },
   /** ---Table--- */
   TABLE_INACTIVE: {
     code: "TABLE_INACTIVE",

@@ -12,6 +12,7 @@ CREATE TABLE `agent_run` (
     `proposal` JSON NULL,
     `expires_at` DATETIME(3) NULL,
     `applied_at` DATETIME(3) NULL,
+    `results` JSON NULL,
     `failure_code` VARCHAR(40) NULL,
     `model` VARCHAR(60) NOT NULL,
     `input_tokens` INTEGER NOT NULL DEFAULT 0,

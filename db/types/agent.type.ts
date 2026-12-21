@@ -1,4 +1,4 @@
-/** 변경안의 메뉴 한 건. from은 제안 시점 값이며, 적용할 때 이 값이 그대로여야 저장된다. */
+/** 변경안의 메뉴 한 건. from은 제안 시점 값(표시용)이다. */
 export type AgentProposalMenu = {
   menuId: string;
   name: string;
@@ -31,3 +31,17 @@ export type AgentRunStep = {
 };
 
 export type AgentRunSteps = AgentRunStep[];
+
+/** 변경안 항목 하나를 기존 API로 적용한 결과. 실패하면 그 API의 오류 code·message를 담는다. */
+export type AgentApplyResult = {
+  kind: "menu" | "closure";
+  /** 메뉴 publicId 또는 휴무 날짜 */
+  target: string;
+  /** 화면 표시용: 메뉴 이름 또는 날짜 */
+  label: string;
+  ok: boolean;
+  code: string | null;
+  message: string | null;
+};
+
+export type AgentApplyResults = AgentApplyResult[];
