@@ -58,7 +58,7 @@ export const agentApplyItemResultSchema = z.object({
 
 /**
  * 변경안 적용 결과. 항목마다 기존 메뉴 수정·휴무 등록 API를 호출하므로 일부만 성공할 수 있다.
- * 이미 적용된 변경안을 다시 적용해도 같은 값을 돌려준다.
+ * 이미 적용된 변경안을 다시 적용하면 새로 적용하지 않고 저장된 결과를 돌려준다.
  */
 export const agentApplyResultSchema = z.object({
   runId: z.string().describe("변경안 고유 ID"),
@@ -67,8 +67,11 @@ export const agentApplyResultSchema = z.object({
   results: z
     .array(agentApplyItemResultSchema)
     .nullable()
+    .describe("항목별 결과. 처리한 항목부터 차례로 저장된다"),
+  complete: z
+    .boolean()
     .describe(
-      "항목별 결과. 처리한 항목부터 차례로 저장되므로, 다른 요청이 적용 중이거나 적용이 중단됐으면 그때까지의 항목만 담긴다"
+      "모든 항목을 처리했는지. false면 다른 요청이 적용 중이거나 적용이 중단된 것으로, 메뉴·휴무를 다시 조회해 확인한다"
     ),
 });
 

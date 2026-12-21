@@ -4,6 +4,7 @@ import {
   AgentRunStatus,
   type AgentApplyResult,
   type AgentApplyResults,
+  type AgentProposal,
   type Owner,
 } from "@ssurak/db";
 import {
@@ -27,6 +28,7 @@ type AppliedRun = {
   status: typeof AgentRunStatus.APPLIED;
   appliedAt: Date;
   results: AgentApplyResults | null;
+  complete: boolean;
 };
 
 const agentException = (
@@ -96,7 +98,12 @@ export class AgentApplyService {
     if (!proposal || claimed.count === 0) {
       const current = await this.prismaService.agentRun.findFirst({
         where: scope,
-        select: { status: true, appliedAt: true, results: true },
+        select: {
+          status: true,
+          appliedAt: true,
+          results: true,
+          proposal: true,
+        },
       });
       if (current?.status === AgentRunStatus.APPLIED && current.appliedAt) {
         return {
@@ -104,6 +111,9 @@ export class AgentApplyService {
           status: AgentRunStatus.APPLIED,
           appliedAt: current.appliedAt,
           results: current.results,
+          // 먼저 온 요청이 아직 적용 중이거나 중단됐으면 항목 수가 모자란다
+          complete:
+            (current.results?.length ?? 0) === itemCount(current.proposal),
         };
       }
       if (current?.status === AgentRunStatus.PROPOSED) {
@@ -170,7 +180,13 @@ export class AgentApplyService {
       );
     }
 
-    return { runId, status: AgentRunStatus.APPLIED, appliedAt: now, results };
+    return {
+      runId,
+      status: AgentRunStatus.APPLIED,
+      appliedAt: now,
+      results,
+      complete: true,
+    };
   }
 
   /** 기존 API 하나를 호출하고, 실패하면 콘솔이 받을 것과 같은 code·message로 기록한다. */
@@ -191,3 +207,6 @@ export class AgentApplyService {
     }
   }
 }
+
+const itemCount = (proposal: AgentProposal | null): number =>
+  proposal ? proposal.menus.length + proposal.closures.length : 0;

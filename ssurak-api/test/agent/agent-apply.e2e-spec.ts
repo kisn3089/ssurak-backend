@@ -169,9 +169,11 @@ describe("Agent apply API (e2e)", () => {
     expect([first.status, second.status]).toEqual([200, 200]);
     expect(first.body.appliedAt).toBe(second.body.appliedAt);
     expect(await closureCount()).toBe(1);
-    // 늦게 온 요청은 적용하지 않고, 그때까지 처리된 항목만 돌려준다.
-    const lengths = [first.body.results.length, second.body.results.length];
-    expect(Math.max(...lengths)).toBe(2);
+    // 늦게 온 요청은 적용하지 않고, 그때까지 처리된 항목과 완료 여부를 돌려준다.
+    for (const body of [first.body, second.body]) {
+      expect(body.complete).toBe(body.results.length === 2);
+    }
+    expect([first.body.complete, second.body.complete]).toContain(true);
   });
 
   it("항목마다 기존 API를 호출하고, 실패한 항목은 그 API의 오류를 결과에 남긴다", async () => {
@@ -264,6 +266,34 @@ describe("Agent apply API (e2e)", () => {
         message: "휴무 사유는 최대 100자까지 가능합니다.",
       }),
     ]);
+    expect(await closureCount()).toBe(0);
+  });
+
+  it("적용이 중간에 멈춘 실행은 complete: false와 그때까지의 결과를 돌려준다", async () => {
+    const run = await createRun();
+    // 선점 뒤 첫 항목만 처리하고 멈춘 상태
+    await prisma.agentRun.update({
+      where: { id: run.id },
+      data: {
+        status: AgentRunStatus.APPLIED,
+        appliedAt: new Date(),
+        results: [
+          {
+            kind: "menu",
+            target: croffle.publicId,
+            label: croffle.name,
+            ok: true,
+            code: null,
+            message: null,
+          },
+        ],
+      },
+    });
+
+    const response = await apply(run.publicId).expect(200);
+
+    expect(response.body.complete).toBe(false);
+    expect(response.body.results).toHaveLength(1);
     expect(await closureCount()).toBe(0);
   });
 

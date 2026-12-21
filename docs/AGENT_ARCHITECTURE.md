@@ -194,14 +194,14 @@ type AgentProposal = {
 
 항목을 하나의 트랜잭션으로 묶지 않으므로 **일부만 성공할 수 있습니다.** 예를 들어 그 사이 같은 날짜에 휴무가 등록됐다면 휴무는 `CLOSURE_ALREADY_EXISTS`로 실패하고 품절은 그대로 적용됩니다. 화면은 `results`로 항목마다 결과를 보여 줍니다.
 
-1번이 0건이면 상태를 다시 읽습니다. 이미 `APPLIED`면 같은 성공 응답(먼저 온 요청이 아직 적용 중이거나 중단됐으면 그때까지 처리한 항목만)을, 기한이 지났으면 `AGENT_PROPOSAL_EXPIRED`를 반환합니다.
+1번이 0건이면 상태를 다시 읽습니다. 이미 `APPLIED`면 저장된 결과를 돌려줍니다. 먼저 온 요청이 아직 적용 중이거나 중단됐으면 그때까지 처리한 항목만 담고 `complete: false`로 표시합니다. 기한이 지났으면 `AGENT_PROPOSAL_EXPIRED`를 반환합니다.
 
 ## 7. API
 
-| 요청                                               | 응답                                    |
-| -------------------------------------------------- | --------------------------------------- |
-| `POST /agent/v1/stores/:storeId/messages`          | SSE (4장의 이벤트)                      |
-| `POST /agent/v1/stores/:storeId/runs/:runId/apply` | `{ runId, status, appliedAt, results }` |
+| 요청                                               | 응답                                              |
+| -------------------------------------------------- | ------------------------------------------------- |
+| `POST /agent/v1/stores/:storeId/messages`          | SSE (4장의 이벤트)                                |
+| `POST /agent/v1/stores/:storeId/runs/:runId/apply` | `{ runId, status, appliedAt, results, complete }` |
 
 메시지 요청 본문은 `{ threadId: string | null, message: string }`이고 메시지는 500자까지입니다. 오류 코드는 초안 7장과 같습니다. SSE를 연 뒤의 오류는 HTTP 상태 대신 `error` 이벤트로 보냅니다.
 
