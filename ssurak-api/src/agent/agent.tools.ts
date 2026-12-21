@@ -1,9 +1,12 @@
+import { HttpException } from "@nestjs/common";
 import {
   OrderStatus,
+  Prisma,
   type AgentProposal,
   type AgentProposalClosure,
   type AgentProposalMenu,
   type Owner,
+  type PublicMenu,
 } from "@ssurak/db";
 import {
   closureRangeQuerySchema,
@@ -357,14 +360,16 @@ export class AgentToolbox {
     menuIds,
     isAvailable,
   }: z.infer<typeof setMenuAvailabilityArgsSchema>): Promise<ToolResult> {
-    if (menuIds.length === 0) return invalid("menuIds가 비어 있습니다.");
+    const ids = [...new Set(menuIds)];
+    if (ids.length === 0) return invalid("menuIds가 비어 있습니다.");
+    // 루프 한도와 같은 성격의 상한. 한 번의 도구 호출이 DB를 오래 붙잡지 않게 한다.
+    if (ids.length > SEARCH_LIMIT) {
+      return invalid(`한 번에 ${SEARCH_LIMIT}개까지 담을 수 있습니다.`);
+    }
 
-    const orderCounts = await this.activeOrderCounts(menuIds);
-    const added: string[] = [];
+    const found: PublicMenu[] = [];
     const failed: string[] = [];
-
-    for (const menuId of new Set(menuIds)) {
-      let menu;
+    for (const menuId of ids) {
       try {
         // 적용할 때와 같은 검증: 메뉴 수정 API(PATCH .../menus/:menuId)의 params·본문 스키마
         const params = parseWithSchema(
@@ -378,20 +383,35 @@ export class AgentToolbox {
           "ZOD_PAYLOAD_FAILED"
         );
         // 메뉴 조회 API(GET .../menus/:menuId)와 같은 범위: 이 점주의 이 매장 메뉴만
-        menu = await this.menuService.getMenuUnique(
-          this.client,
-          params.storeId,
-          params.menuId
+        found.push(
+          await this.menuService.getMenuUnique(
+            this.client,
+            params.storeId,
+            params.menuId
+          )
         );
       } catch (error) {
+        // 요청 오류(검증 실패·없는 메뉴)만 모델에 돌려준다. DB 장애 같은 내부 오류는 실행 실패로 올린다.
+        if (!isRequestError(error)) throw error;
         failed.push(`${menuId}: ${this.describe(error, "GET", menuId)}`);
-        continue;
       }
+    }
+
+    const [orderCounts, categories] = await Promise.all([
+      this.activeOrderCounts(found.map((menu) => menu.publicId)),
+      this.prisma.category.findMany({
+        where: { id: { in: [...new Set(found.map((m) => m.categoryId))] } },
+        select: { id: true, name: true },
+      }),
+    ]);
+    const categoryName = new Map(categories.map((c) => [c.id, c.name]));
+
+    const added: string[] = [];
+    for (const menu of found) {
       if (menu.deletedAt !== null) {
         failed.push(`${menu.name}: 삭제된 메뉴입니다.`);
         continue;
       }
-
       this.menus.delete(menu.publicId);
       this.skipped.delete(menu.publicId);
       if (menu.isAvailable === isAvailable) {
@@ -401,14 +421,10 @@ export class AgentToolbox {
         );
         continue;
       }
-      const category = await this.prisma.category.findUnique({
-        where: { id: menu.categoryId },
-        select: { name: true },
-      });
       this.menus.set(menu.publicId, {
         menuId: menu.publicId,
         name: menu.name,
-        categoryName: category?.name ?? "",
+        categoryName: categoryName.get(menu.categoryId) ?? "",
         from: menu.isAvailable,
         to: isAvailable,
         activeOrderCount: orderCounts.get(menu.publicId)?.orderIds.size ?? 0,
@@ -497,6 +513,15 @@ export class AgentToolbox {
     const { message } = this.errors.describe(error, path, method);
     return Array.isArray(message) ? message[0] : message;
   }
+}
+
+/** 콘솔이라면 4xx로 받았을 오류. 그 밖의 예외는 서버 장애로 본다. */
+function isRequestError(error: unknown): boolean {
+  if (error instanceof HttpException) return error.getStatus() < 500;
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    error.code === "P2025"
+  );
 }
 
 function parseArgs<S extends z.ZodTypeAny>(

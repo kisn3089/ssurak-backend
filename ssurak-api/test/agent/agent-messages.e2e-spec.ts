@@ -325,6 +325,36 @@ describe("Agent messages API (e2e, 가짜 모델)", () => {
     expect(saved.proposal).toBeNull();
   });
 
+  it("다른 매장의 메뉴와 삭제된 메뉴는 담지 않는다", async () => {
+    const other = await seedStoreDomain(prisma);
+    const deleted = await prisma.menu.create({
+      data: {
+        categoryId: domain.category.id,
+        name: "지운 메뉴",
+        price: 3000,
+        deletedAt: new Date(),
+      },
+    });
+    try {
+      model.scripts = [
+        functionCall("set_menu_availability", {
+          menuIds: [other.menuWithOptions.publicId, deleted.publicId],
+          isAvailable: false,
+        }),
+        answer("담지 못했어요."),
+      ];
+
+      const events = await stream("둘 다 품절");
+
+      expect(events.at(-1)).toEqual({ type: "done", status: "ANSWERED" });
+      expect(model.requests[1]).toContain("메뉴를 찾을 수 없습니다");
+      expect(model.requests[1]).toContain("지운 메뉴: 삭제된 메뉴입니다.");
+    } finally {
+      await prisma.menu.delete({ where: { id: deleted.id } });
+      await cleanupStoreDomain(prisma, other);
+    }
+  });
+
   it("이미 원하는 상태인 메뉴는 skipped로 빼고, 같은 메뉴를 다시 담으면 마지막 값을 쓴다", async () => {
     await prisma.menu.update({
       where: { id: chocoCroffle.id },
