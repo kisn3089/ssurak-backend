@@ -3,7 +3,17 @@ import { searchTerm } from "src/agent/agent.tools";
 
 describe("searchTerm", () => {
   it("모델이 '전체' 대신 넣는 와일드카드는 조건 없음(null)으로 본다", () => {
-    for (const value of [null, "", " ", ".", ".*", ">", "%"]) {
+    for (const value of [
+      null,
+      "",
+      " ",
+      ".",
+      ".*",
+      ">",
+      "%",
+      "null",
+      ": null",
+    ]) {
       expect(searchTerm(value)).toBeNull();
     }
   });

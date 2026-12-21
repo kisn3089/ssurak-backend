@@ -575,9 +575,10 @@ export const weekdayOf = (dateKey: string): string =>
   dayOfWeekLabel(dayOfWeekOf(dateKey));
 
 /**
- * 모델이 "전체"를 null 대신 ".*"·"."·"" 같은 와일드카드로 채우는 일이 잦다.
+ * 모델이 "전체"를 null 대신 ".*"·"."·""·"null" 같은 문자열로 채우는 일이 잦다.
  * 부분 일치 검색이라 정규식 기호는 뜻이 없으므로 지우고, 남는 글자가 없으면 조건을 뺀다.
  */
 export function searchTerm(value: string | null): string | null {
-  return value?.replace(/[.*+?^$|\\()[\]{}<>%_]/g, "").trim() || null;
+  const term = value?.replace(/[.*+?^$|\\()[\]{}<>%_:,]/g, "").trim();
+  return term && term.toLowerCase() !== "null" ? term : null;
 }
