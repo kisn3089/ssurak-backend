@@ -556,7 +556,7 @@ model AgentRun {
   proposal     Json?
   expiresAt    DateTime?      @map("expires_at")
   appliedAt    DateTime?      @map("applied_at")
-  /// 적용할 때 항목마다 기존 API를 호출한 결과. 적용 중이거나 중단됐으면 null.
+  /// 적용할 때 항목마다 기존 API를 호출한 결과. 선점할 때 []로 시작해 항목마다 누적한다.
   /// [AgentApplyResults]
   results      Json?
   failureCode  String?        @map("failure_code") @db.VarChar(40)
