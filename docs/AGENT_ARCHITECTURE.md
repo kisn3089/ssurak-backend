@@ -181,16 +181,20 @@ type AgentProposal = {
 
 ### 적용: 기존 API 호출
 
-**모든 DB 변경은 콘솔이 쓰는 기존 API의 서비스를 그대로 호출합니다. 검증도 그 API가 합니다.** 에이전트 전용 쓰기 코드나 검증을 따로 두지 않습니다.
+**모든 DB 변경은 콘솔이 쓰는 기존 API의 서비스를 그대로 호출하고, 검증도 그 API의 요청 스키마로 합니다.** 에이전트 전용 쓰기 코드나 검증을 따로 두지 않습니다.
 
 1. `PROPOSED`이고 만료되지 않은 본인 매장의 행만 `updateMany`로 `APPLIED`로 바꿉니다. 동시에 두 번 눌러도 한 요청만 적용합니다.
-2. 메뉴는 항목마다 `MenuService.partialUpdateMenu`(`PATCH .../menus/:menuId`와 같은 경로)에 `{ isAvailable }`를 넘깁니다.
-3. 휴무는 날짜마다 `BusinessHoursService.createClosure`(`POST .../closures`와 같은 경로)를 호출합니다.
-4. 항목별 성공·실패를 `AgentRun.results`에 남기고 응답으로 돌려줍니다. 실패한 항목은 콘솔이 같은 API에서 받을 오류 `code`·`message`를 그대로 담습니다(`GlobalExceptionFilter.describe`).
+   선점하기 전에 변경안을 읽고 파싱합니다. 선점 뒤에 실패하면 `APPLIED`로 굳어 다시 적용할 수 없기 때문입니다.
+2. 항목마다 먼저 컨트롤러의 `@Validate`와 같은 스키마로 검증합니다(`parseWithSchema`, 가드와 같은 함수). 실패하면 콘솔과 같은 `ZOD_*_FAILED`와 한국어 문장을 결과에 남깁니다.
+3. 메뉴는 항목마다 `MenuService.partialUpdateMenu`(`PATCH .../menus/:menuId`와 같은 경로)에 `{ isAvailable }`를 넘깁니다.
+4. 휴무는 날짜마다 `BusinessHoursService.createClosure`(`POST .../closures`와 같은 경로)를 호출합니다.
+5. 항목을 처리할 때마다 성공·실패를 `AgentRun.results`에 누적 저장하고 응답으로 돌려줍니다. 실패한 항목은 콘솔이 같은 API에서 받을 오류 `code`·`message`를 그대로 담습니다(`GlobalExceptionFilter.describe`).
+
+기존 메뉴 수정 API는 삭제된 메뉴도 수정합니다(`whereMenuInStore`에 `deletedAt` 조건이 없음). 콘솔과 같은 동작이며, 고칠지는 별도로 정합니다.
 
 항목을 하나의 트랜잭션으로 묶지 않으므로 **일부만 성공할 수 있습니다.** 예를 들어 그 사이 같은 날짜에 휴무가 등록됐다면 휴무는 `CLOSURE_ALREADY_EXISTS`로 실패하고 품절은 그대로 적용됩니다. 화면은 `results`로 항목마다 결과를 보여 줍니다.
 
-1번이 0건이면 상태를 다시 읽습니다. 이미 `APPLIED`면 같은 성공 응답(먼저 온 요청이 아직 적용 중이면 `results: null`)을, 기한이 지났으면 `AGENT_PROPOSAL_EXPIRED`를 반환합니다.
+1번이 0건이면 상태를 다시 읽습니다. 이미 `APPLIED`면 같은 성공 응답(먼저 온 요청이 아직 적용 중이거나 중단됐으면 그때까지 처리한 항목만)을, 기한이 지났으면 `AGENT_PROPOSAL_EXPIRED`를 반환합니다.
 
 ## 7. API
 

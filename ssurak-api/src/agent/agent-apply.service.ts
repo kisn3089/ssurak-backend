@@ -6,7 +6,12 @@ import {
   type AgentApplyResults,
   type Owner,
 } from "@ssurak/db";
-import { agentProposalSchema } from "@ssurak/schema";
+import {
+  agentProposalSchema,
+  createClosurePayloadSchema,
+  storeIdAndMenuIdParamsSchema,
+  updateMenuPayloadSchema,
+} from "@ssurak/schema";
 import {
   exceptionContentsIs,
   type ExceptionContentKeys,
@@ -15,6 +20,7 @@ import { GlobalExceptionFilter } from "src/common/filters/exception.filter";
 import { PrismaService } from "src/prisma/prisma.service";
 import { BusinessHoursService } from "src/stores/business-hours/business-hours.service";
 import { MenuService } from "src/stores/menu/menu.service";
+import { parseWithSchema } from "src/utils/guards/zod-validation.guard";
 
 type AppliedRun = {
   runId: string;
@@ -32,8 +38,8 @@ const agentException = (
  * 점주가 승인한 변경안을 적용한다. 모델은 호출하지 않으며, 적용하는 값은
  * 클라이언트 본문이 아니라 AgentRun.proposal뿐이다.
  *
- * 항목마다 콘솔이 쓰는 기존 API(메뉴 수정·휴무 등록)의 서비스를 그대로 호출한다.
- * 검증도 그 API가 한다. 항목끼리 묶는 트랜잭션은 없어서 일부만 성공할 수 있고,
+ * 항목마다 콘솔이 쓰는 기존 API(메뉴 수정·휴무 등록)와 같은 검증(@Validate 스키마)을 거쳐
+ * 그 API의 서비스를 그대로 호출한다. 항목끼리 묶는 트랜잭션은 없어서 일부만 성공할 수 있고,
  * 항목별 성공·실패를 results에 남긴다.
  */
 @Injectable()
@@ -66,17 +72,28 @@ export class AgentApplyService {
     const scope = { publicId: runId, ownerId: client.id, storeId: store.id };
     const now = new Date();
 
-    // 선점. 동시에 두 번 눌러도 한 요청만 1건을 얻는다.
-    const claimed = await this.prismaService.agentRun.updateMany({
-      where: {
-        ...scope,
-        status: AgentRunStatus.PROPOSED,
-        expiresAt: { gt: now },
-      },
-      data: { status: AgentRunStatus.APPLIED, appliedAt: now },
+    // 선점하기 전에 변경안을 읽고 파싱한다. 선점 뒤에 실패하면 APPLIED로 굳어 다시 적용할 수 없다.
+    const pending = await this.prismaService.agentRun.findFirst({
+      where: { ...scope, status: AgentRunStatus.PROPOSED },
+      select: { proposal: true },
     });
+    const proposal = pending?.proposal
+      ? agentProposalSchema.parse(pending.proposal)
+      : null;
 
-    if (claimed.count === 0) {
+    // 선점. 동시에 두 번 눌러도 한 요청만 1건을 얻는다.
+    const claimed = proposal
+      ? await this.prismaService.agentRun.updateMany({
+          where: {
+            ...scope,
+            status: AgentRunStatus.PROPOSED,
+            expiresAt: { gt: now },
+          },
+          data: { status: AgentRunStatus.APPLIED, appliedAt: now, results: [] },
+        })
+      : { count: 0 };
+
+    if (!proposal || claimed.count === 0) {
       const current = await this.prismaService.agentRun.findFirst({
         where: scope,
         select: { status: true, appliedAt: true, results: true },
@@ -95,45 +112,63 @@ export class AgentApplyService {
       throw agentException("AGENT_PROPOSAL_NOT_FOUND", HttpStatus.NOT_FOUND);
     }
 
-    const run = await this.prismaService.agentRun.findFirstOrThrow({
-      where: scope,
-      select: { proposal: true },
-    });
-    const proposal = agentProposalSchema.parse(run.proposal);
-
     const results: AgentApplyResults = [];
+    // 항목마다 결과를 바로 남긴다. 중간에 멈춰도 그때까지 무엇이 반영됐는지 알 수 있다.
+    const record = async (result: AgentApplyResult) => {
+      results.push(result);
+      await this.prismaService.agentRun.updateMany({
+        where: scope,
+        data: { results },
+      });
+    };
+
+    // 컨트롤러의 @Validate와 같은 스키마로 먼저 검증하고, 검증된 값만 서비스에 넘긴다.
     for (const menu of proposal.menus) {
-      results.push(
+      await record(
         await this.attempt(
           { kind: "menu", target: menu.menuId, label: menu.name },
           "PATCH",
           `/stores/${storeId}/menus/${menu.menuId}`,
-          () =>
-            this.menuService.partialUpdateMenu(client, storeId, menu.menuId, {
-              isAvailable: menu.to,
-            })
+          () => {
+            const params = parseWithSchema(
+              storeIdAndMenuIdParamsSchema,
+              { storeId, menuId: menu.menuId },
+              "ZOD_PARAMS_FAILED"
+            );
+            const body = parseWithSchema(
+              updateMenuPayloadSchema,
+              { isAvailable: menu.to },
+              "ZOD_PAYLOAD_FAILED"
+            );
+            return this.menuService.partialUpdateMenu(
+              client,
+              params.storeId,
+              params.menuId,
+              body
+            );
+          }
         )
       );
     }
     for (const closure of proposal.closures) {
-      results.push(
+      await record(
         await this.attempt(
           { kind: "closure", target: closure.date, label: closure.date },
           "POST",
           `/stores/${storeId}/closures`,
           () =>
-            this.businessHoursService.createClosure(client, storeId, {
-              date: closure.date,
-              reason: closure.reason,
-            })
+            this.businessHoursService.createClosure(
+              client,
+              storeId,
+              parseWithSchema(
+                createClosurePayloadSchema,
+                { date: closure.date, reason: closure.reason },
+                "ZOD_PAYLOAD_FAILED"
+              )
+            )
         )
       );
     }
-
-    await this.prismaService.agentRun.updateMany({
-      where: scope,
-      data: { results },
-    });
 
     return { runId, status: AgentRunStatus.APPLIED, appliedAt: now, results };
   }
