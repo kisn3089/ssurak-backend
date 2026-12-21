@@ -224,6 +224,63 @@ describe("Agent apply API (e2e)", () => {
     expect(response.body.code).toBe("AGENT_PROPOSAL_STALE");
   });
 
+  it("판매 재개(to: true)도 적용한다", async () => {
+    await prisma.menu.update({
+      where: { id: tiramisu.id },
+      data: { isAvailable: false },
+    });
+    const run = await createRun({
+      proposal: {
+        menus: [
+          {
+            menuId: tiramisu.publicId,
+            name: tiramisu.name,
+            categoryName: "디저트",
+            from: false,
+            to: true,
+            activeOrderCount: 0,
+          },
+        ],
+        closures: [],
+        skipped: [],
+      },
+    });
+
+    await apply(run.publicId).expect(200);
+
+    expect(await isAvailable(tiramisu)).toBe(true);
+  });
+
+  it("다른 매장의 메뉴가 들어 있으면 바꾸지 않고 STALE", async () => {
+    const category = await prisma.category.create({
+      data: { storeId: outsider.stores[0].id, name: "디저트" },
+    });
+    const foreign = await prisma.menu.create({
+      data: { categoryId: category.id, name: "남의 메뉴", price: 1000 },
+    });
+    const run = await createRun({
+      proposal: {
+        menus: [
+          {
+            menuId: foreign.publicId,
+            name: foreign.name,
+            categoryName: "디저트",
+            from: true,
+            to: false,
+            activeOrderCount: 0,
+          },
+        ],
+        closures: [],
+        skipped: [],
+      },
+    });
+
+    const response = await apply(run.publicId).expect(409);
+
+    expect(response.body.code).toBe("AGENT_PROPOSAL_STALE");
+    expect(await isAvailable(foreign)).toBe(true);
+  });
+
   it("10분이 지난 변경안은 EXPIRED", async () => {
     const run = await createRun({ expiresAt: new Date(Date.now() - 1000) });
 

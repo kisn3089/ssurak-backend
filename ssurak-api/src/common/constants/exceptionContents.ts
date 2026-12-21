@@ -80,6 +80,26 @@ const EXCEPTION_CONTENTS = {
     code: "AGENT_DISABLED",
     message: "운영 도우미를 지금 사용할 수 없습니다.",
   },
+  AGENT_RATE_LIMITED: {
+    code: "AGENT_RATE_LIMITED",
+    message:
+      "운영 도우미 요청이 많아 잠시 쉬어 갑니다. 잠시 후 다시 시도해 주세요.",
+  },
+  AGENT_UPSTREAM_FAILED: {
+    code: "AGENT_UPSTREAM_FAILED",
+    message:
+      "운영 도우미가 제시간에 답하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+  },
+  AGENT_LOOP_LIMIT: {
+    code: "AGENT_LOOP_LIMIT",
+    message:
+      "요청을 처리하지 못했습니다. 대상을 조금 더 구체적으로 말씀해 주세요.",
+  },
+  AGENT_PROPOSAL_INVALID: {
+    code: "AGENT_PROPOSAL_INVALID",
+    message:
+      "변경안을 만들지 못했습니다. 대상을 조금 더 구체적으로 말씀해 주세요.",
+  },
   AGENT_PROPOSAL_NOT_FOUND: {
     code: "AGENT_PROPOSAL_NOT_FOUND",
     message: "적용할 변경안을 찾을 수 없습니다.",

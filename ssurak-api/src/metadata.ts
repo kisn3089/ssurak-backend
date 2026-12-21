@@ -432,6 +432,10 @@ export default async () => {
           import("./agent/agent.controller.js"),
           {
             AgentController: {
+              messages: {
+                summary:
+                  "운영 도우미에게 메시지 보내기\n\n응답은 text/event-stream이다. `@Sse()`는 GET만 지원해 `@Res()`로 직접 쓴다.\nprepare의 예외(404·429·503)는 헤더를 보내기 전이라 일반 JSON 오류가 되고, 그 뒤의 오류는 error 이벤트다.",
+              },
               apply: {
                 summary:
                   "운영 도우미 변경안 적용\n\n본문이 없다. 서버에 저장된 변경안만 적용하며, 이미 적용한 변경안은 같은 결과를 돌려준다.",

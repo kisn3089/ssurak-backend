@@ -212,6 +212,7 @@ type AgentProposal = {
 | `OPENAI_AGENT_MODEL`                           | 메뉴판 인식과 같은 모델 | 평가 후 확정                                                           |
 | `AGENT_RATE_LIMIT` / `AGENT_RATE_WINDOW_HOURS` | 30 / 1                  |                                                                        |
 | `AGENT_DAILY_LIMIT`                            | 500                     |                                                                        |
+| `AGENT_RUN_TIMEOUT_MS`                         | 45000                   | 실행 한 번의 전체 제한 시간                                            |
 
 ## 9. 바뀌는 파일
 

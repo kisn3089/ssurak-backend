@@ -25,6 +25,7 @@ export * from "./response/category.response";
 export * from "./response/menu.response";
 export * from "./response/menuDraft.response";
 export * from "./ai/menu-extraction.schema";
+export * from "./ai/agent.schema";
 export * from "./response/agent.response";
 export * from "./response/orderItem.response";
 export * from "./response/order.response";
