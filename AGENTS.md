@@ -67,6 +67,10 @@ Docker 상세(스테이지 구조, 환경변수 배치 규칙, 트러블슈팅)�
    - 긴 설명(`ApiOperation({ description })`)·정보가 있는 성공 응답 설명·반환 타입이 DTO가 아닌 경우만 `src/docs`의 `Docs*` 함수에 명시한다.
    - 문서 변경 확인: `pnpm --filter @ssurak/ssurak-api docs:dump -- <out.json>`로 DB 없이 OpenAPI JSON을 뽑아 비교한다.
 
+## 에이전트 기능 리뷰
+
+`ssurak-api/src/agent`, `AgentRun`, 에이전트 스키마를 바꾼 브랜치는 PR 전에 `.claude/agents/agent-reviewer.md` 리뷰어를 실행해 `VERDICT: PASS`를 받은 뒤 `pr.sh review`로 넘어간다. 설계 기준은 `docs/AGENT_ARCHITECTURE.md`다.
+
 ## AWS 작업 도구
 
 S3/CloudFront, ECR/ECS, IAM, CloudWatch 등 AWS 관련 요청은 설치된 경우 `aws-core` 플러그인(Agent Toolkit for AWS)을 참고한다.
