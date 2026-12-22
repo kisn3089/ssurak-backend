@@ -15,7 +15,8 @@ export type ModelName =
   | "MenuOptionChoice"
   | "Order"
   | "OrderItem"
-  | "TableSession";
+  | "TableSession"
+  | "AgentRun";
 
 /** 사용자에게 보여줄 모델 이름. 오류 메시지에서 "매장을 찾을 수 없습니다"처럼 쓰인다. */
 export const MODEL_LABEL: Record<ModelName, string> = {
@@ -32,6 +33,7 @@ export const MODEL_LABEL: Record<ModelName, string> = {
   Order: "주문",
   OrderItem: "주문 항목",
   TableSession: "테이블 이용 세션",
+  AgentRun: "변경안",
 };
 
 /** 요청 식별자(cuid2) 검증 메시지용 이름. DB 모델이 아닌 QRCode·CartItem도 포함한다. */

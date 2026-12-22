@@ -75,6 +75,23 @@ const EXCEPTION_CONTENTS = {
     code: "CLOSURE_ALREADY_EXISTS",
     message: "이미 등록된 날짜입니다. 기존 휴무일을 수정해 주세요.",
   },
+  /** ---Agent--- */
+  AGENT_DISABLED: {
+    code: "AGENT_DISABLED",
+    message: "운영 도우미를 지금 사용할 수 없습니다.",
+  },
+  AGENT_PROPOSAL_NOT_FOUND: {
+    code: "AGENT_PROPOSAL_NOT_FOUND",
+    message: "적용할 변경안을 찾을 수 없습니다.",
+  },
+  AGENT_PROPOSAL_EXPIRED: {
+    code: "AGENT_PROPOSAL_EXPIRED",
+    message: "변경안의 유효 시간(10분)이 지났습니다. 다시 요청해 주세요.",
+  },
+  AGENT_MENU_DELETED: {
+    code: "AGENT_MENU_DELETED",
+    message: "변경안을 만든 뒤 삭제된 메뉴라 반영하지 않았습니다.",
+  },
   /** ---Table--- */
   TABLE_INACTIVE: {
     code: "TABLE_INACTIVE",

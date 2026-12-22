@@ -76,33 +76,46 @@ export function ZodValidation(schemas: Schemas): Type<CanActivate> {
       data: unknown,
       exceptionError: ExceptionContentKeys
     ) {
-      try {
-        return schema.parse(data, { errorMap: koreanZodErrorMap });
-      } catch (error: unknown) {
-        if (error instanceof ZodError) {
-          if (schemas.exception) {
-            throw new HttpException(
-              exceptionContentsIs(schemas.exception.content),
-              schemas.exception.status
-            );
-          }
-          // 스키마에 적은 한국어 사유를 message로 올린다 — "요청 본문이 올바르지 않습니다"만으로는
-          // 무엇을 고쳐야 할지 알 수 없다. 사유가 여러 개면 첫 번째를 보여주고 전체는 details에 둔다.
-          const { code, message } = exceptionContentsIs(exceptionError);
-          throw new HttpException(
-            {
-              code,
-              message: error.errors[0]?.message ?? message,
-              details: error.errors,
-            },
-            HttpStatus.BAD_REQUEST
-          );
-        }
-        console.warn("zod-validator exception: ", error);
-        throw new Error(`zod-validator exception ${JSON.stringify(error)}`);
-      }
+      return parseWithSchema(schema, data, exceptionError, schemas.exception);
     }
   }
 
   return mixin(ZodValidationGuardMixin);
+}
+
+/**
+ * 요청 검증 가드와 같은 규칙으로 파싱한다. 실패하면 가드가 던지는 것과 같은 400 예외를 던진다.
+ * 컨트롤러를 거치지 않고 서비스를 호출하는 경로(에이전트 변경안 적용)도 같은 검증을 받게 하려고 뺐다.
+ */
+export function parseWithSchema<T>(
+  schema: ZodSchema<T>,
+  data: unknown,
+  exceptionError: ExceptionContentKeys,
+  override?: Schemas["exception"]
+): T {
+  try {
+    return schema.parse(data, { errorMap: koreanZodErrorMap });
+  } catch (error: unknown) {
+    if (error instanceof ZodError) {
+      if (override) {
+        throw new HttpException(
+          exceptionContentsIs(override.content),
+          override.status
+        );
+      }
+      // 스키마에 적은 한국어 사유를 message로 올린다 — "요청 본문이 올바르지 않습니다"만으로는
+      // 무엇을 고쳐야 할지 알 수 없다. 사유가 여러 개면 첫 번째를 보여주고 전체는 details에 둔다.
+      const { code, message } = exceptionContentsIs(exceptionError);
+      throw new HttpException(
+        {
+          code,
+          message: error.errors[0]?.message ?? message,
+          details: error.errors,
+        },
+        HttpStatus.BAD_REQUEST
+      );
+    }
+    console.warn("zod-validator exception: ", error);
+    throw new Error(`zod-validator exception ${JSON.stringify(error)}`);
+  }
 }

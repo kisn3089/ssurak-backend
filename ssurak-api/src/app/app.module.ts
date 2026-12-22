@@ -19,6 +19,7 @@ import { MenuImageModule } from "src/common/image/menu-image.module";
 import { BusinessHoursModule } from "src/common/business-hours/business-hours.module";
 import { envSchemas } from "@ssurak/schema";
 import { ScheduleModule } from "@nestjs/schedule";
+import { AgentModule } from "src/agent/agent.module";
 
 @Module({
   imports: [
@@ -41,6 +42,7 @@ import { ScheduleModule } from "@nestjs/schedule";
     CartModule,
     RealtimeModule,
     StorageModule,
+    AgentModule,
 
     RouterModule.register([
       { path: "auth/v1", module: AuthModule },
@@ -49,6 +51,7 @@ import { ScheduleModule } from "@nestjs/schedule";
       { path: "orders/v1", module: OrderModule },
       { path: "carts/v1", module: CartModule },
       { path: "upload/v1", module: StorageModule },
+      { path: "agent/v1", module: AgentModule },
     ]),
   ],
   controllers: [AppController],
