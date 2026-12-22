@@ -5,6 +5,7 @@ import { OpenAiModule } from "src/common/ai/openai.module";
 import { StoreModule } from "src/stores/stores.module";
 import { AgentController } from "./agent.controller";
 import { AgentApplyService } from "./agent-apply.service";
+import { AgentMaintenanceService } from "./agent-maintenance.service";
 import { AGENT_MODEL_CLIENT, OpenAiAgentModelClient } from "./agent.client";
 import { AgentService } from "./agent.service";
 
@@ -14,6 +15,7 @@ import { AgentService } from "./agent.service";
   providers: [
     AgentService,
     AgentApplyService,
+    AgentMaintenanceService,
     { provide: AGENT_MODEL_CLIENT, useClass: OpenAiAgentModelClient },
   ],
 })
