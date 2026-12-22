@@ -54,8 +54,8 @@ export class OpenAiAgentModelClient implements AgentModelClient {
     configService: ConfigService
   ) {
     this.model =
-      // 기본값은 골든 셋 평가로 정했다(docs/AGENT_EVAL.md)
-      configService.get<string>("OPENAI_AGENT_MODEL", "gpt-5.6-terra");
+      // 기본값은 골든 셋 평가로 정했다(docs/AGENT_EVAL.md). 빈 값도 기본값으로 본다
+      configService.get<string>("OPENAI_AGENT_MODEL") || "gpt-5.6-terra";
   }
 
   async *stream(
