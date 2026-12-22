@@ -1,20 +1,78 @@
-import { Controller, HttpCode, Param, Post } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  HttpCode,
+  Logger,
+  Param,
+  Post,
+  Res,
+} from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import type { Owner } from "@ssurak/db";
-import { storeIdAndRunIdParamsSchema } from "@ssurak/schema";
+import {
+  agentMessagePayloadSchema,
+  agentStreamEventSchema,
+  storeIdAndRunIdParamsSchema,
+  storeIdParamsSchema,
+} from "@ssurak/schema";
+import type { Response } from "express";
+import { exceptionContentsIs } from "src/common/constants/exceptionContents";
 import { Client } from "src/decorators/client.decorator";
 import { JwtAuth } from "src/decorators/auth.decorator";
 import { Validate } from "src/decorators/validate.decorator";
-import { AgentErrors } from "src/docs/agent.docs";
+import { AgentErrors, DocsAgentMessages } from "src/docs/agent.docs";
+import { AgentMessagePayloadDto } from "src/dto/request/agent.dto";
 import { AgentApplyResultDto } from "src/dto/response/agent.dto";
 import { StoreAccessGuard } from "src/utils/guards/store-access.guard";
 import { AgentApplyService } from "./agent-apply.service";
+import { AgentService } from "./agent.service";
+import { openSse } from "./sse";
 
 @ApiTags("Agent")
 @Controller("stores/:storeId")
 @JwtAuth(StoreAccessGuard)
 export class AgentController {
-  constructor(private readonly agentApplyService: AgentApplyService) {}
+  private readonly logger = new Logger(AgentController.name);
+
+  constructor(
+    private readonly agentService: AgentService,
+    private readonly agentApplyService: AgentApplyService
+  ) {}
+
+  /**
+   * 운영 도우미에게 메시지 보내기
+   *
+   * 응답은 text/event-stream이다. `@Sse()`는 GET만 지원해 `@Res()`로 직접 쓴다.
+   * prepare의 예외(404·429·503)는 헤더를 보내기 전이라 일반 JSON 오류가 되고, 그 뒤의 오류는 error 이벤트다.
+   */
+  @Post("messages")
+  @HttpCode(200)
+  @Validate({ params: storeIdParamsSchema, body: agentMessagePayloadSchema })
+  @DocsAgentMessages()
+  @AgentErrors(404, 429, 503)
+  async messages(
+    @Client() client: Owner,
+    @Param("storeId") storeId: string,
+    @Body() payload: AgentMessagePayloadDto,
+    @Res() res: Response
+  ): Promise<void> {
+    const turn = await this.agentService.prepare(client, storeId, payload);
+    const sse = openSse(res, agentStreamEventSchema);
+    try {
+      for await (const event of this.agentService.run(turn, sse.signal)) {
+        sse.send(event);
+      }
+    } catch (error) {
+      this.logger.error(
+        error instanceof Error ? (error.stack ?? error.message) : String(error)
+      );
+      const { code, message } = exceptionContentsIs("AGENT_UPSTREAM_FAILED");
+      sse.send({ type: "error", code, message });
+      sse.send({ type: "done", status: "FAILED" });
+    } finally {
+      sse.close();
+    }
+  }
 
   /**
    * 운영 도우미 변경안 적용

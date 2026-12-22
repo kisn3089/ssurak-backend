@@ -320,6 +320,33 @@ describe("Agent apply API (e2e)", () => {
     expect(await closureCount()).toBe(0);
   });
 
+  it("판매 재개(to: true)도 적용한다", async () => {
+    await prisma.menu.update({
+      where: { id: tiramisu.id },
+      data: { isAvailable: false },
+    });
+    const run = await createRun({
+      proposal: {
+        menus: [
+          {
+            menuId: tiramisu.publicId,
+            name: tiramisu.name,
+            categoryName: "디저트",
+            from: false,
+            to: true,
+            activeOrderCount: 0,
+          },
+        ],
+        closures: [],
+        skipped: [],
+      },
+    });
+
+    await apply(run.publicId).expect(200);
+
+    expect(await isAvailable(tiramisu)).toBe(true);
+  });
+
   it("10분이 지난 변경안은 EXPIRED", async () => {
     const run = await createRun({ expiresAt: new Date(Date.now() - 1000) });
 

@@ -23,7 +23,9 @@ export const agentProposalSchema = z.object({
   ),
   skipped: z
     .array(z.string())
-    .describe("이미 원하는 상태라 변경안에서 뺀 항목의 표시 문구"),
+    .describe(
+      "변경안에 담지 않은 항목과 그 이유(이미 원하는 상태, 이미 등록된 휴무 등)"
+    ),
 });
 
 export type AgentProposalResponse = z.infer<typeof agentProposalSchema>;
@@ -57,3 +59,46 @@ export const agentApplyResultSchema = z.object({
 });
 
 export type AgentApplyResult = z.infer<typeof agentApplyResultSchema>;
+
+export const AGENT_RUN_END_STATUSES = [
+  "ANSWERED",
+  "PROPOSED",
+  "FAILED",
+] as const;
+
+/**
+ * POST /agent/v1/stores/:storeId/messages 의 SSE 이벤트. `data:` 한 줄에 JSON 하나.
+ * 순서: run → (tool-call → tool-result | text-delta)* → proposal? → done.
+ * 스트림을 연 뒤의 오류는 error 뒤에 done.
+ * 도구 인자와 원본 결과는 보내지 않는다 — 화면에는 label·summary만 보인다.
+ */
+export const agentStreamEventSchema = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("run"),
+    runId: z.string(),
+    threadId: z.string(),
+  }),
+  z.object({
+    type: z.literal("tool-call"),
+    callId: z.string(),
+    tool: z.string(),
+    label: z.string(),
+  }),
+  z.object({
+    type: z.literal("tool-result"),
+    callId: z.string(),
+    tool: z.string(),
+    ok: z.boolean(),
+    summary: z.string(),
+  }),
+  z.object({ type: z.literal("text-delta"), delta: z.string().min(1) }),
+  z.object({
+    type: z.literal("proposal"),
+    proposal: agentProposalSchema,
+    expiresAt: isoDateTime(),
+  }),
+  z.object({ type: z.literal("error"), code: z.string(), message: z.string() }),
+  z.object({ type: z.literal("done"), status: z.enum(AGENT_RUN_END_STATUSES) }),
+]);
+
+export type AgentStreamEvent = z.input<typeof agentStreamEventSchema>;
