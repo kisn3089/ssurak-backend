@@ -38,7 +38,7 @@ export class AgentMaintenanceService {
   }
 
   /**
-   * 데모 매장(README에 공개된 계정)의 품절 상태와 휴무를 시드대로 되돌린다.
+   * 데모 매장(README에 공개된 계정)의 시드 메뉴 판매 여부와 휴무를 시드대로 되돌린다.
    * 방문자가 도우미로 바꾼 값이 다음 방문자에게 남지 않게 한다. 데모 매장이 없는 환경에서는 아무것도 하지 않는다.
    */
   @Cron(CronExpression.EVERY_DAY_AT_4AM, { timeZone: "Asia/Seoul" })
@@ -54,9 +54,17 @@ export class AgentMaintenanceService {
         menuSeeds
           .filter((menu) => menu.isAvailable === isAvailable)
           .map((menu) => suffixed(menu.publicId, 0));
-      const seededClosureDays = demoClosureSeeds.map(
-        (closure) => `-${closure.monthDay}`
-      );
+      // 시드는 실행한 해의 휴무만 만든다. 다른 해의 같은 월·일 휴무도 방문자가 만든 것으로 본다
+      const year = new Intl.DateTimeFormat("en-CA", {
+        timeZone: demoStoreSeed.timezone,
+        year: "numeric",
+      }).format(new Date());
+      const seededClosures = demoClosureSeeds.map((closure) => ({
+        date: `${year}-${closure.monthDay}`,
+        reason: closure.reason,
+        openMinute: closure.openMinute ?? null,
+        closeMinute: closure.closeMinute ?? null,
+      }));
 
       await this.prismaService.$transaction([
         ...[true, false].map((isAvailable) =>
@@ -72,11 +80,16 @@ export class AgentMaintenanceService {
         this.prismaService.storeClosure.deleteMany({
           where: {
             storeId: store.id,
-            NOT: {
-              OR: seededClosureDays.map((day) => ({ date: { endsWith: day } })),
-            },
+            date: { notIn: seededClosures.map(({ date }) => date) },
           },
         }),
+        ...seededClosures.map(({ date, ...closure }) =>
+          this.prismaService.storeClosure.upsert({
+            where: { storeId_date: { storeId: store.id, date } },
+            update: closure,
+            create: { storeId: store.id, date, ...closure },
+          })
+        ),
       ]);
       return true;
     } catch (error) {
