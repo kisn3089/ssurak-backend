@@ -1,8 +1,8 @@
 import type { Owner, Store } from "@ssurak/db";
-import { getBusinessDate, shiftBusinessDate } from "src/common/business-hours";
+import { getBusinessDate } from "src/common/business-hours";
 import { PrismaService } from "src/prisma/prisma.service";
 import { seedOwnerWithStores } from "test/helpers/seed-owner";
-import { SEEDED_CLOSURE_OFFSET } from "./golden-set";
+import { seededClosureDate } from "./golden-set";
 
 /** 데모 매장과 비슷한 기본 메뉴. 골든 셋의 정답은 이 메뉴만 가리킨다. */
 type SeedMenu = {
@@ -162,7 +162,7 @@ async function seedClosure(prisma: PrismaService, store: Store) {
   await prisma.storeClosure.create({
     data: {
       storeId: store.id,
-      date: shiftBusinessDate(today, SEEDED_CLOSURE_OFFSET),
+      date: seededClosureDate(today),
       reason: "정기 점검",
     },
   });

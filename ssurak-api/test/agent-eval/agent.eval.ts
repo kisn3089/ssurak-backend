@@ -28,7 +28,7 @@ import { GOLDEN_SET, type Expectation, type GoldenCase } from "./golden-set";
 /**
  * 실제 모델로 골든 셋을 돌린다. 키가 필요하고 비용이 들어 CI에서는 돌리지 않는다.
  *   AGENT_EVAL_MODEL=gpt-5.6-luna AGENT_EVAL_SIZES=15,100,300 AGENT_EVAL_REPEATS=3 pnpm eval:agent
- * 결과는 docs/agent-eval/<model>.json과 콘솔 요약으로 남긴다.
+ * 결과는 docs/agent-eval/<model>-<실행 시각>.json과 콘솔 요약으로 남긴다.
  */
 const config = vi.hoisted(() => {
   const model = process.env.AGENT_EVAL_MODEL ?? "gpt-5.6-luna";
@@ -149,10 +149,12 @@ describe(`agent golden set (${config.model})`, () => {
     );
     const outDir = resolve(process.cwd(), "../docs/agent-eval");
     mkdirSync(outDir, { recursive: true });
+    const at = new Date().toISOString();
+    // 실행마다 새 파일로 남겨 부분 실행이 이전 전체 결과를 덮지 않게 한다
     writeFileSync(
-      resolve(outDir, `${config.model}.json`),
+      resolve(outDir, `${config.model}-${at.replace(/[:.]/g, "-")}.json`),
       JSON.stringify(
-        { model: config.model, at: new Date().toISOString(), results },
+        { model: config.model, at, only: config.only ?? null, results },
         null,
         2
       )

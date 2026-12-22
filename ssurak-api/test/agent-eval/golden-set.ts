@@ -67,8 +67,19 @@ const nextDec31 = (today: string) => `${today.slice(0, 4)}-12-31`;
 const monthDay = (date: string) =>
   `${Number(date.slice(5, 7))}월 ${Number(date.slice(8, 10))}일`;
 
-/** 시드에 미리 넣어 두는 종일 휴무 */
-export const SEEDED_CLOSURE_OFFSET = 6;
+/**
+ * 시드에 미리 넣어 두는 종일 휴무. 6일 뒤부터 어느 사례의 정답 휴무와도 겹치지 않는 첫 날.
+ * 겹치면 이미 있는 휴무라 변경안에 담기지 않아 맞게 판단해도 실패로 채점된다.
+ */
+export function seededClosureDate(today: string): string {
+  const answers = new Set(
+    GOLDEN_SET.flatMap((golden) => golden.expect(today)?.closures ?? [])
+  );
+  for (let offset = 6; ; offset++) {
+    const date = shiftBusinessDate(today, offset);
+    if (!answers.has(date)) return date;
+  }
+}
 
 export const GOLDEN_SET: GoldenCase[] = [
   // 단일 작업 8
@@ -198,7 +209,7 @@ export const GOLDEN_SET: GoldenCase[] = [
     messages: ["다음 휴무 언제야?"],
     expect: none,
     mustMention: (today) => {
-      const date = shiftBusinessDate(today, SEEDED_CLOSURE_OFFSET);
+      const date = seededClosureDate(today);
       return [[date, monthDay(date)]];
     },
   },
