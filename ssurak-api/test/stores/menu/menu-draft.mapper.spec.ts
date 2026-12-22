@@ -430,3 +430,28 @@ describe("recomputeMenuDraftIssues", () => {
     expect(item).toMatchObject({ name: "직접 고친 이름", price: 12_000 });
   });
 });
+
+describe("toMenuDraft — 구두점만 있는 값", () => {
+  it.each([".", ",", " . ", ".,", "..."])(
+    "설명·분류명이 %j면 null로 본다",
+    (value) => {
+      const [draftItem] = toMenuDraft(
+        extraction([item({ description: value, categoryName: value })]),
+        context()
+      ).items;
+
+      expect(draftItem.description).toBeNull();
+      expect(draftItem.category).toEqual({ kind: "unknown" });
+      expect(draftItem.issues).toContain("CATEGORY_UNKNOWN");
+    }
+  );
+
+  it("구두점이 섞인 실제 문장은 그대로 둔다", () => {
+    const [draftItem] = toMenuDraft(
+      extraction([item({ description: "매콤, 얼큰." })]),
+      context()
+    ).items;
+
+    expect(draftItem.description).toBe("매콤, 얼큰.");
+  });
+});

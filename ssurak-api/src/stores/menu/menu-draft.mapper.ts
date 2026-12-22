@@ -26,6 +26,9 @@ export interface MenuDraftContext {
 
 const normalizeKey = normalizeNameKey;
 
+/** 비전 모델이 빈 칸을 "."·","로 채워 보내는 경우가 있어 값이 없는 것으로 본다. */
+const EMPTY_LIKE = /^[.,\s]*$/;
+
 export function toMenuDraft(
   extraction: MenuExtraction,
   context: MenuDraftContext
@@ -266,7 +269,7 @@ function resolveDescription(
   if (raw === null) return null;
 
   const description = raw.normalize("NFC").trim();
-  if (description.length === 0) return null;
+  if (EMPTY_LIKE.test(description)) return null;
 
   const bounded = truncate(description, MENU_DESCRIPTION_MAX);
   if (bounded.length < description.length) issues.push("DESCRIPTION_TRUNCATED");
@@ -282,7 +285,7 @@ function resolveCategory(
 ): MenuDraftCategory {
   const name = raw === null ? "" : raw.normalize("NFC").trim();
 
-  if (name.length === 0) {
+  if (EMPTY_LIKE.test(name)) {
     issues.push("CATEGORY_UNKNOWN");
     return { kind: "unknown" };
   }
