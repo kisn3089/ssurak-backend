@@ -204,7 +204,6 @@ type AgentProposal = {
 
 - 한도는 **점주**당 시간당 30회, 전체 하루 500회입니다. 여러 기기에서 써도 점주 한 명의 사용량으로 셉니다. 접속 IP는 한도에도 기록에도 쓰지 않습니다.
 - 데모 계정은 방문자 모두가 한 점주의 한도를 나눠 씁니다. 데모 사용량이 문제가 되면 데모 전용 한도를 따로 둡니다.
-- 데모 매장은 매일 04:00(KST)에 시드 상태로 되돌립니다. 시드 메뉴의 판매 여부를 시드 값으로 맞추고, 휴무는 올해의 시드 휴무(`12-25`·`12-31`)만 시드 내용 그대로 남깁니다. 방문자가 지우거나 바꾼 메뉴·가격, 옵션은 되돌리지 않습니다. 데모 매장이 없는 환경에서는 아무것도 하지 않습니다.
 - Redis 카운터는 `MenuDraftService`의 증가·환불 로직을 공용 함수로 꺼내 함께 씁니다. 모델 호출이 실패하면 환불합니다.
 - 실행마다 모델, 토큰, 지연 시간을 `AgentRun`에 남깁니다. 별도 관측 도구는 넣지 않습니다.
 
@@ -232,7 +231,7 @@ backend/
     agent.client.ts, agent.prompt.ts         모델 스트림 호출
     sse.ts                                   SSE 응답 열기
     agent-apply.service.ts                   변경안 적용(기존 API 서비스 호출)
-    agent-maintenance.service.ts             30일 지난 기록 삭제, 데모 매장 초기화(크론)
+    agent-maintenance.service.ts             30일 지난 기록 삭제(크론)
   ssurak-api/src/app/app.module.ts           agent/v1 라우트
   ssurak-api/src/stores/stores.module.ts     MenuService, BusinessHoursService export
   ssurak-api/src/stores/menu/menu.service.ts 일괄 품절 변경, 메뉴 초안의 한도 로직은 공용 함수로 이동
@@ -257,7 +256,7 @@ frontend/
 | 2. 에이전트  | 도구, 루프, 검증, SSE 메시지 API, 호출 한도  | 가짜 모델로 횟수·시간 제한, 조회 안 한 id 거절, 주문 메모 미포함 테스트 통과 |
 | 3. 평가      | 골든 셋을 메뉴 14·100·300개 매장에서 실행    | 초안 9장의 기준 충족. 기본 모델 결정                                         |
 | 4. 화면      | 운영 도우미, 변경안 카드, 캐시 무효화        | 요청 → 적용 → 메뉴·휴무 화면 반영 확인                                       |
-| 5. 공개      | 데모 초기화, 기록 삭제 크론, `AGENT_ENABLED` | 한도 초과와 기능 끄기 확인. 운영에서 켜기                                    |
+| 5. 공개      | 기록 삭제 크론, `AGENT_ENABLED`              | 한도 초과와 기능 끄기 확인. 운영에서 켜기                                    |
 
 1~4단계는 `AGENT_ENABLED=false`로 배포하므로 운영에 노출되지 않습니다. 콘솔 메뉴도 5단계에서 공개합니다.
 
@@ -265,6 +264,6 @@ frontend/
 
 1. 홈서버 `.env`에 `AGENT_ENABLED=true`를 넣고 `docker compose up -d --build`로 다시 띄웁니다. `OPENAI_API_KEY`는 메뉴 인식과 같은 값을 씁니다.
 2. Vercel의 console 프로젝트 환경변수에 `NEXT_PUBLIC_AGENT_ENABLED=true`를 넣고 다시 배포합니다. 빌드 시점 값이라 재배포가 필요합니다.
-3. 데모 계정으로 요청 → 적용 → 메뉴·휴무 화면 반영을 확인합니다.
+3. 점주 계정으로 요청 → 적용 → 메뉴·휴무 화면 반영을 확인합니다.
 
 끌 때는 1번만 `false`로 되돌리면 API가 503을 돌려주고, 콘솔 화면은 오류 문구를 보여 줍니다. 메뉴까지 숨기려면 2번도 되돌립니다.
