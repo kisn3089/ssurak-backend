@@ -54,8 +54,8 @@ export class OpenAiAgentModelClient implements AgentModelClient {
     configService: ConfigService
   ) {
     this.model =
-      configService.get<string>("OPENAI_AGENT_MODEL") ??
-      configService.get<string>("OPENAI_MENU_VISION_MODEL", "gpt-5.6-luna");
+      // 기본값은 골든 셋 평가로 정했다(docs/AGENT_EVAL.md)
+      configService.get<string>("OPENAI_AGENT_MODEL", "gpt-5.6-terra");
   }
 
   async *stream(

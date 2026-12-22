@@ -207,13 +207,13 @@ type AgentProposal = {
 - Redis 카운터는 `MenuDraftService`의 증가·환불 로직을 공용 함수로 꺼내 함께 씁니다. 모델 호출이 실패하면 환불합니다.
 - 실행마다 모델, 토큰, 지연 시간을 `AgentRun`에 남깁니다. 별도 관측 도구는 넣지 않습니다.
 
-| 환경변수                                       | 기본값                  | 비고                                                                   |
-| ---------------------------------------------- | ----------------------- | ---------------------------------------------------------------------- |
-| `AGENT_ENABLED`                                | `false`                 | `z.coerce.boolean()`은 `"false"`를 `true`로 읽으므로 `z.enum`으로 검증 |
-| `OPENAI_AGENT_MODEL`                           | 메뉴판 인식과 같은 모델 | 평가 후 확정                                                           |
-| `AGENT_RATE_LIMIT` / `AGENT_RATE_WINDOW_HOURS` | 30 / 1                  |                                                                        |
-| `AGENT_DAILY_LIMIT`                            | 500                     |                                                                        |
-| `AGENT_RUN_TIMEOUT_MS`                         | 45000                   | 실행 한 번의 전체 제한 시간                                            |
+| 환경변수                                       | 기본값          | 비고                                                                   |
+| ---------------------------------------------- | --------------- | ---------------------------------------------------------------------- |
+| `AGENT_ENABLED`                                | `false`         | `z.coerce.boolean()`은 `"false"`를 `true`로 읽으므로 `z.enum`으로 검증 |
+| `OPENAI_AGENT_MODEL`                           | `gpt-5.6-terra` | 골든 셋 평가로 정함(`docs/AGENT_EVAL.md`)                              |
+| `AGENT_RATE_LIMIT` / `AGENT_RATE_WINDOW_HOURS` | 30 / 1          |                                                                        |
+| `AGENT_DAILY_LIMIT`                            | 500             |                                                                        |
+| `AGENT_RUN_TIMEOUT_MS`                         | 45000           | 실행 한 번의 전체 제한 시간                                            |
 
 ## 9. 바뀌는 파일
 

@@ -43,3 +43,5 @@ yarn-error.log*
 .DS_Store
 *.pem
 /k8s
+# 에이전트 평가 원본 결과(실행마다 수백 KB). 요약은 docs/AGENT_EVAL.md에 남긴다.
+docs/agent-eval/
