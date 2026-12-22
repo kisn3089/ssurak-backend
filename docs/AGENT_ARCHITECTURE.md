@@ -161,7 +161,7 @@ strict 모드라 선택 인자는 `.nullable()`로 선언합니다. 매장과 �
 
 ### 데이터 모델
 
-초안의 `AgentRun`을 그대로 씁니다. `steps`에는 도구 이름, 인자, 결과 요약, 소요 시간을 남깁니다. 변경안 10분 만료와 기록 30일 보관도 그대로입니다. `proposal`에는 서버가 계산한 값만 저장합니다.
+초안의 `AgentRun`을 그대로 씁니다. `steps`에는 도구 이름, 인자, 결과 요약, 소요 시간을 남깁니다. 변경안 10분 만료와 기록 30일 보관도 그대로입니다. 30일 지난 기록은 `AgentMaintenanceService`가 매일 05:00(KST)에 지웁니다. 삭제는 몇 번 겹쳐 돌아도 결과가 같아 초안의 Redlock은 두지 않았습니다. `proposal`에는 서버가 계산한 값만 저장합니다.
 
 ```ts
 type AgentProposal = {
@@ -203,7 +203,8 @@ type AgentProposal = {
 ## 8. 호출 한도와 운영
 
 - 한도는 **점주**당 시간당 30회, 전체 하루 500회입니다. 여러 기기에서 써도 점주 한 명의 사용량으로 셉니다. 접속 IP는 한도에도 기록에도 쓰지 않습니다.
-- 데모 계정은 방문자 모두가 한 점주의 한도를 나눠 씁니다. 공개(5단계) 때 데모 사용량이 문제가 되면 데모 전용 한도를 따로 둡니다.
+- 데모 계정은 방문자 모두가 한 점주의 한도를 나눠 씁니다. 데모 사용량이 문제가 되면 데모 전용 한도를 따로 둡니다.
+- 데모 매장은 매일 04:00(KST)에 시드 상태로 되돌립니다. 시드 메뉴의 판매 여부를 시드 값으로 맞추고, 시드에 없는 날짜(`12-25`·`12-31` 외)의 휴무를 지웁니다. 데모 매장이 없는 환경에서는 아무것도 하지 않습니다.
 - Redis 카운터는 `MenuDraftService`의 증가·환불 로직을 공용 함수로 꺼내 함께 씁니다. 모델 호출이 실패하면 환불합니다.
 - 실행마다 모델, 토큰, 지연 시간을 `AgentRun`에 남깁니다. 별도 관측 도구는 넣지 않습니다.
 
@@ -231,7 +232,7 @@ backend/
     agent.client.ts, agent.prompt.ts         모델 스트림 호출
     sse.ts                                   SSE 응답 열기
     agent-apply.service.ts                   변경안 적용(기존 API 서비스 호출)
-    agent-purge.service.ts                   30일 지난 기록 삭제
+    agent-maintenance.service.ts             30일 지난 기록 삭제, 데모 매장 초기화(크론)
   ssurak-api/src/app/app.module.ts           agent/v1 라우트
   ssurak-api/src/stores/stores.module.ts     MenuService, BusinessHoursService export
   ssurak-api/src/stores/menu/menu.service.ts 일괄 품절 변경, 메뉴 초안의 한도 로직은 공용 함수로 이동
@@ -259,3 +260,11 @@ frontend/
 | 5. 공개      | 데모 초기화, 기록 삭제 크론, `AGENT_ENABLED` | 한도 초과와 기능 끄기 확인. 운영에서 켜기                                    |
 
 1~4단계는 `AGENT_ENABLED=false`로 배포하므로 운영에 노출되지 않습니다. 콘솔 메뉴도 5단계에서 공개합니다.
+
+### 운영에서 켜기
+
+1. 홈서버 `.env`에 `AGENT_ENABLED=true`를 넣고 `docker compose up -d --build`로 다시 띄웁니다. `OPENAI_API_KEY`는 메뉴 인식과 같은 값을 씁니다.
+2. Vercel의 console 프로젝트 환경변수에 `NEXT_PUBLIC_AGENT_ENABLED=true`를 넣고 다시 배포합니다. 빌드 시점 값이라 재배포가 필요합니다.
+3. 데모 계정으로 요청 → 적용 → 메뉴·휴무 화면 반영을 확인합니다.
+
+끌 때는 1번만 `false`로 되돌리면 API가 503을 돌려주고, 콘솔 화면은 오류 문구를 보여 줍니다. 메뉴까지 숨기려면 2번도 되돌립니다.
